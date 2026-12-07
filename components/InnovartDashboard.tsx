@@ -163,17 +163,17 @@ export default function InnovartDashboard({
     icon: React.ReactNode;
     badge?: number;
   }[] = [
-    { id: 'resumen', label: 'Resumen', icon: <LayoutGrid className="w-4 h-4" /> },
-    { id: 'tesoreria', label: 'Tesorería', icon: <Users className="w-4 h-4" /> },
-    { id: 'presupuesto', label: 'Presupuesto', icon: <PieChart className="w-4 h-4" /> },
-    { id: 'usdt', label: 'Cambio USDT', icon: <Coins className="w-4 h-4" /> },
-    {
-      id: 'historial',
-      label: 'Historial',
-      icon: <History className="w-4 h-4" />,
-      badge: archivedCount > 0 ? archivedCount : undefined,
-    },
-  ];
+      { id: 'resumen', label: 'Resumen', icon: <LayoutGrid className="w-4 h-4" /> },
+      { id: 'tesoreria', label: 'Tesorería', icon: <Users className="w-4 h-4" /> },
+      { id: 'presupuesto', label: 'Presupuesto', icon: <PieChart className="w-4 h-4" /> },
+      { id: 'usdt', label: 'Cambio USDT', icon: <Coins className="w-4 h-4" /> },
+      {
+        id: 'historial',
+        label: 'Historial',
+        icon: <History className="w-4 h-4" />,
+        badge: archivedCount > 0 ? archivedCount : undefined,
+      },
+    ];
 
   return (
     <div className="min-h-screen bg-[#f2f4f6] text-zinc-900 font-sans antialiased p-2 sm:p-4 lg:p-6">
@@ -184,7 +184,7 @@ export default function InnovartDashboard({
         <header className="bg-white rounded-full px-3 sm:px-5 py-2 border border-zinc-200/70 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.03)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 pl-1">
             <img
-              src="/Innovart-logo.jpg"
+              src="/image.png"
               alt="INNOVART"
               className="w-8 h-8 rounded-lg object-cover shadow-xs shrink-0 border border-purple-200/50"
             />
@@ -207,11 +207,10 @@ export default function InnovartDashboard({
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`px-3.5 lg:px-4 py-1.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${
-                    isActive
+                  className={`px-3.5 lg:px-4 py-1.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${isActive
                       ? 'bg-white text-zinc-900 shadow-2xs font-semibold'
                       : 'text-zinc-500 hover:text-zinc-900'
-                  }`}
+                    }`}
                 >
                   <span>{item.label}</span>
                   {item.badge !== undefined && (
@@ -258,11 +257,10 @@ export default function InnovartDashboard({
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex-1 py-1.5 px-3 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
-                  isActive
+                className={`flex-1 py-1.5 px-3 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer ${isActive
                     ? 'bg-[#6838a8] text-white shadow-2xs font-semibold'
                     : 'text-zinc-500 hover:text-zinc-900'
-                }`}
+                  }`}
               >
                 {item.icon}
                 <span>{item.label}</span>
@@ -412,11 +410,10 @@ export default function InnovartDashboard({
 
                         <div className="text-right shrink-0">
                           <span
-                            className={`inline-block text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full border ${
-                              summary.saldoTrimestralUsd >= 0
+                            className={`inline-block text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full border ${summary.saldoTrimestralUsd >= 0
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : 'bg-amber-50 text-amber-800 border-amber-200'
-                            }`}
+                              }`}
                           >
                             Saldo: {formatUsd(summary.saldoTrimestralUsd)}
                           </span>
