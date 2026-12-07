@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   ArrowUpRight,
   Calendar,
   Check,
   Copy,
-  Download,
   Hash,
   Search,
   Users,
@@ -19,20 +19,20 @@ import {
   formatUsd,
   getInitials,
 } from '@/lib/finanzas/formatters';
+import { FILTER_FADE_TRANSITION, PILL_SPRING } from './motion-presets';
 
 interface TesoreriaTableCardProps {
   pagos: PagoTesoreria[];
   scrollMaxHeightClass?: string;
   onExpandAll?: () => void;
-  onExportCsv?: (rows: PagoTesoreria[]) => void;
 }
 
-export default function TesoreriaTableCard({
+function TesoreriaTableCard({
   pagos,
   scrollMaxHeightClass = 'max-h-[340px]',
   onExpandAll,
-  onExportCsv,
 }: TesoreriaTableCardProps) {
+  const uid = useId();
   const [searchTerm, setSearchTerm] = useState('');
   const [mesFilter, setMesFilter] = useState<string>('Todos');
   const [sortOrder, setSortOrder] = useState<'nro_asc' | 'fecha_desc' | 'monto_desc'>(
@@ -128,36 +128,24 @@ export default function TesoreriaTableCard({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 sm:w-64">
-            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="relative flex-1 sm:w-80 lg:w-96">
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar persona, cédula, ref o fecha..."
-              className="w-full h-9 pl-8 pr-3 bg-zinc-50 border border-zinc-200/80 focus:border-purple-600 rounded-full text-xs text-zinc-800 placeholder-zinc-400 focus:outline-none transition"
+              className="w-full h-10 pl-10 pr-4 bg-zinc-50 border border-zinc-200/80 focus:border-purple-600 rounded-full text-xs sm:text-[13px] text-zinc-800 placeholder-zinc-400 focus:outline-none transition"
             />
           </div>
-
-          {onExportCsv && (
-            <button
-              type="button"
-              onClick={() => onExportCsv(filteredPagos)}
-              title="Exportar vista filtrada a CSV"
-              className="h-9 px-3 rounded-full border border-zinc-200/80 hover:bg-zinc-50 text-zinc-700 text-xs font-medium inline-flex items-center gap-1.5 transition shrink-0 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5 text-purple-700" />
-              <span className="hidden sm:inline">CSV</span>
-            </button>
-          )}
 
           {onExpandAll && (
             <button
               type="button"
               onClick={onExpandAll}
               title="Ampliar padrón completo"
-              className="w-9 h-9 rounded-full border border-zinc-200/80 hover:bg-zinc-50 text-zinc-600 flex items-center justify-center transition shrink-0 cursor-pointer"
+              className="w-10 h-10 rounded-full border border-zinc-200/80 hover:bg-zinc-50 text-zinc-600 flex items-center justify-center transition shrink-0 cursor-pointer"
             >
               <ArrowUpRight className="w-4 h-4" />
             </button>
@@ -165,60 +153,89 @@ export default function TesoreriaTableCard({
         </div>
       </div>
 
-      {/* Filtros por Mes y Orden */}
+      {/* Filtros por Mes y Orden con píldoras deslizantes */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setMesFilter('Todos')}
-            className={`px-3 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
-              mesFilter === 'Todos'
-                ? 'bg-[#6838a8] text-white shadow-2xs'
-                : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70'
-            }`}
-          >
-            Todos ({pagos.length})
-          </button>
-
-          {mesesDisponibles.map(([mes, count]) => (
-            <button
-              key={mes}
-              type="button"
-              onClick={() => setMesFilter(mesFilter === mes ? 'Todos' : mes)}
-              className={`px-3 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
-                mesFilter === mes
-                  ? 'bg-[#6838a8] text-white shadow-2xs'
-                  : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70'
-              }`}
-            >
-              {mes} ({count})
-            </button>
-          ))}
+        <div className="inline-flex flex-wrap items-center bg-zinc-100/90 p-1 rounded-full gap-1 border border-zinc-200/50">
+          {[
+            { id: 'Todos', label: `Todos (${pagos.length})` },
+            ...mesesDisponibles.map(([mes, count]) => ({
+              id: mes,
+              label: `${mes} (${count})`,
+            })),
+          ].map((item) => {
+            const isActive = mesFilter === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() =>
+                  setMesFilter(
+                    item.id === 'Todos'
+                      ? 'Todos'
+                      : mesFilter === item.id
+                      ? 'Todos'
+                      : item.id
+                  )
+                }
+                className={`relative px-3 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                  isActive
+                    ? 'text-white font-semibold'
+                    : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId={`tesoreria-mes-pill-${uid}`}
+                    transition={PILL_SPRING}
+                    className="absolute inset-0 rounded-full bg-[#6838a8] shadow-2xs"
+                  />
+                )}
+                <span className="relative z-10">{item.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="inline-flex items-center bg-zinc-100 p-0.5 rounded-full text-[10px]">
+        <div className="inline-flex items-center bg-zinc-100/90 p-1 rounded-full text-[10px] border border-zinc-200/50">
           {[
             { id: 'nro_asc', label: 'Orden #Nro' },
             { id: 'fecha_desc', label: 'Más recientes' },
             { id: 'monto_desc', label: 'Mayor $' },
-          ].map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setSortOrder(opt.id as typeof sortOrder)}
-              className={`px-2.5 py-1 rounded-full font-medium transition cursor-pointer ${
-                sortOrder === opt.id
-                  ? 'bg-white text-zinc-900 shadow-2xs'
-                  : 'text-zinc-500 hover:text-zinc-800'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+          ].map((opt) => {
+            const isActive = sortOrder === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setSortOrder(opt.id as typeof sortOrder)}
+                className={`relative px-2.5 py-1 rounded-full font-medium transition-colors cursor-pointer ${
+                  isActive
+                    ? 'text-zinc-900 font-semibold'
+                    : 'text-zinc-500 hover:text-zinc-800'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId={`tesoreria-sort-pill-${uid}`}
+                    transition={PILL_SPRING}
+                    className="absolute inset-0 rounded-full bg-white shadow-2xs"
+                  />
+                )}
+                <span className="relative z-10">{opt.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Contenido */}
+      {/* Contenido con transición suave al filtrar por mes u orden */}
+      <motion.div
+        key={`${mesFilter}-${sortOrder}`}
+        initial={{ opacity: 0, y: 5 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={FILTER_FADE_TRANSITION}
+        style={{ willChange: 'transform, opacity' }}
+      >
       {filteredPagos.length === 0 ? (
         <div className="py-10 px-4 text-center bg-zinc-50/70 border border-dashed border-zinc-200 rounded-2xl space-y-2">
           <div className="w-10 h-10 rounded-full bg-white border border-zinc-200 flex items-center justify-center mx-auto text-zinc-400">
@@ -375,6 +392,7 @@ export default function TesoreriaTableCard({
           </div>
         </>
       )}
+      </motion.div>
 
       {/* Pie con subtotales de la vista actual */}
       <div className="pt-2.5 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
@@ -398,3 +416,5 @@ export default function TesoreriaTableCard({
     </div>
   );
 }
+
+export default React.memo(TesoreriaTableCard);

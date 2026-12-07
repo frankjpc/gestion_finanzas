@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -15,6 +16,12 @@ import {
   formatTasa,
   formatUsd,
 } from '@/lib/finanzas/formatters';
+import {
+  FADE_UP_ITEM,
+  FILTER_FADE_TRANSITION,
+  FINTECH_EASE,
+  STAGGER_60_CONTAINER,
+} from './motion-presets';
 
 interface PresupuestoTabViewProps {
   ingresos: MovimientoPresupuesto[];
@@ -100,8 +107,16 @@ export default function PresupuestoTabView({
   return (
     <div className="space-y-4">
       {/* KPIs superiores del filtro seleccionado */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-white rounded-2xl p-4 border border-zinc-200/70">
+      <motion.div
+        variants={STAGGER_60_CONTAINER}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-1 sm:grid-cols-3 gap-3"
+      >
+        <motion.div
+          variants={FADE_UP_ITEM}
+          className="fintech-card-hover bg-white rounded-2xl p-4 border border-zinc-200/70"
+        >
           <span className="text-[11px] text-zinc-400 uppercase font-medium flex items-center gap-1">
             <ArrowUpRight className="w-3.5 h-3.5 text-purple-600" />
             Ingresos ({filteredIngresos.length})
@@ -110,9 +125,12 @@ export default function PresupuestoTabView({
             {formatUsd(sumIngUsd)}
           </div>
           <p className="text-xs text-zinc-500 font-mono mt-0.5">{formatBs(sumIngBs)}</p>
-        </div>
+        </motion.div>
 
-        <div className="bg-white rounded-2xl p-4 border border-zinc-200/70">
+        <motion.div
+          variants={FADE_UP_ITEM}
+          className="fintech-card-hover bg-white rounded-2xl p-4 border border-zinc-200/70"
+        >
           <span className="text-[11px] text-zinc-400 uppercase font-medium flex items-center gap-1">
             <ArrowDownRight className="w-3.5 h-3.5 text-rose-500" />
             Gastos Operativos ({filteredGastos.length})
@@ -121,9 +139,12 @@ export default function PresupuestoTabView({
             {formatUsd(sumGasUsd)}
           </div>
           <p className="text-xs text-zinc-500 font-mono mt-0.5">{formatBs(sumGasBs)}</p>
-        </div>
+        </motion.div>
 
-        <div className="bg-white rounded-2xl p-4 border border-zinc-200/70">
+        <motion.div
+          variants={FADE_UP_ITEM}
+          className="fintech-card-hover bg-white rounded-2xl p-4 border border-zinc-200/70"
+        >
           <span className="text-[11px] text-zinc-400 uppercase font-medium">
             Balance Neto ({mesFilter})
           </span>
@@ -139,8 +160,8 @@ export default function PresupuestoTabView({
               ? `${((sumGasUsd / sumIngUsd) * 100).toFixed(2)}% de ingresos ejecutado`
               : 'Sin ingresos en este filtro'}
           </p>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* Distribución por rubro de gasto + Tabla detallada */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -159,8 +180,8 @@ export default function PresupuestoTabView({
           </div>
 
           <div className="space-y-3">
-            {categoriasResumen.map((cat) => (
-              <div key={cat.categoria} className="space-y-1">
+            {categoriasResumen.map((cat, idx) => (
+              <div key={`${mesFilter}-${cat.categoria}`} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-zinc-800 truncate pr-2">
                     {cat.categoria}
@@ -171,9 +192,15 @@ export default function PresupuestoTabView({
                   </span>
                 </div>
                 <div className="w-full h-2 bg-zinc-100 rounded-full overflow-hidden">
-                  <div
+                  <motion.div
+                    initial={{ width: '0%' }}
+                    animate={{ width: `${Math.max(4, cat.pct)}%` }}
+                    transition={{
+                      duration: 0.35,
+                      delay: idx * 0.04,
+                      ease: FINTECH_EASE,
+                    }}
                     className="h-full bg-gradient-to-r from-[#6838a8] to-[#a855f7] rounded-full"
-                    style={{ width: `${Math.max(4, cat.pct)}%` }}
                   />
                 </div>
                 <p className="text-[10px] text-zinc-400 font-mono">
@@ -254,8 +281,16 @@ export default function PresupuestoTabView({
             ))}
           </div>
 
-          {/* Tabla */}
-          <div className="max-h-[460px] overflow-y-auto pr-1">
+          {/* Tabla con cross-fade rápido al alternar Gastos / Ingresos o mes */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${tipoView}-${mesFilter}`}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={FILTER_FADE_TRANSITION}
+              className="max-h-[460px] overflow-y-auto pr-1"
+            >
             <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 bg-white z-10 shadow-[0_1px_0_0_rgba(244,244,245,1)]">
                 <tr className="text-[11px] font-medium text-zinc-400">
@@ -301,7 +336,8 @@ export default function PresupuestoTabView({
                 ))}
               </tbody>
             </table>
-          </div>
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
     </div>

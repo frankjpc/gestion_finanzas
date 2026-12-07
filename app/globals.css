@@ -25,3 +25,44 @@ body {
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0.5rem);
 }
+
+/* Micro-interacciones sutiles fintech (sin layout shift) */
+.fintech-card-hover {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+.fintech-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px -12px rgba(104, 56, 168, 0.16),
+    0 4px 12px -4px rgba(0, 0, 0, 0.05);
+}
+
+.fintech-btn-hover {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.fintech-btn-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -8px rgba(104, 56, 168, 0.45);
+}
+
+.fintech-btn-hover:active {
+  transform: translateY(0) scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fintech-card-hover,
+  .fintech-btn-hover {
+    transition: none !important;
+  }
+
+  .fintech-card-hover:hover,
+  .fintech-btn-hover:hover,
+  .fintech-btn-hover:active {
+    transform: none !important;
+  }
+}

@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, BarChart3, CalendarDays } from 'lucide-react';
 import { PagoTesoreria, ResumenMensual } from '@/lib/types';
 import { formatShortDate, formatUsd } from '@/lib/finanzas/formatters';
+import { FINTECH_EASE, PILL_SPRING } from './motion-presets';
 
 interface MonthlyFinanceChartProps {
   historicoMensual: ResumenMensual[];
@@ -88,14 +90,23 @@ export default function MonthlyFinanceChart({
                 setChartMode('mensual');
                 setActiveDateKey(null);
               }}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer ${
+              className={`relative px-2.5 py-1 rounded-full text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer ${
                 chartMode === 'mensual'
-                  ? 'bg-white text-zinc-900 shadow-2xs font-semibold'
+                  ? 'text-zinc-900 font-semibold'
                   : 'text-zinc-500 hover:text-zinc-800'
               }`}
             >
-              <BarChart3 className="w-3 h-3" />
-              <span>Mensual</span>
+              {chartMode === 'mensual' && (
+                <motion.span
+                  layoutId="chart-mode-active-pill"
+                  transition={PILL_SPRING}
+                  className="absolute inset-0 rounded-full bg-white shadow-2xs"
+                />
+              )}
+              <span className="relative z-10 inline-flex items-center gap-1">
+                <BarChart3 className="w-3 h-3" />
+                <span>Mensual</span>
+              </span>
             </button>
             <button
               type="button"
@@ -103,14 +114,23 @@ export default function MonthlyFinanceChart({
                 setChartMode('fechas');
                 setActiveMonthKey(null);
               }}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer ${
+              className={`relative px-2.5 py-1 rounded-full text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer ${
                 chartMode === 'fechas'
-                  ? 'bg-white text-zinc-900 shadow-2xs font-semibold'
+                  ? 'text-zinc-900 font-semibold'
                   : 'text-zinc-500 hover:text-zinc-800'
               }`}
             >
-              <CalendarDays className="w-3 h-3" />
-              <span>Por Fecha</span>
+              {chartMode === 'fechas' && (
+                <motion.span
+                  layoutId="chart-mode-active-pill"
+                  transition={PILL_SPRING}
+                  className="absolute inset-0 rounded-full bg-white shadow-2xs"
+                />
+              )}
+              <span className="relative z-10 inline-flex items-center gap-1">
+                <CalendarDays className="w-3 h-3" />
+                <span>Por Fecha</span>
+              </span>
             </button>
           </div>
 
@@ -177,13 +197,19 @@ export default function MonthlyFinanceChart({
         )}
       </div>
 
-      {/* Área de Barras */}
+      {/* Área de Barras con animación suave de altura al alternar modos */}
+      <AnimatePresence mode="wait">
       {chartMode === 'mensual' ? (
-        <div
+        <motion.div
+          key="chart-mensual"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
           className="h-[190px] flex items-end justify-between gap-2 pt-2 pb-1 px-1"
           onMouseLeave={() => setActiveMonthKey(null)}
         >
-          {historicoMensual.map((item) => {
+          {historicoMensual.map((item, idx) => {
             const ingPct = Math.max(
               item.ingresosUsd > 0 ? 8 : 2,
               Math.round((item.ingresosUsd / maxMonthlyVal) * 100)
@@ -206,22 +232,34 @@ export default function MonthlyFinanceChart({
                 }`}
               >
                 <div className="w-full flex items-end justify-center gap-1 h-[145px]">
-                  <div
-                    style={{ height: `${ingPct}%` }}
-                    className={`w-2.5 sm:w-3.5 rounded-t-full transition-all duration-200 ${
+                  <motion.div
+                    initial={{ height: '0%' }}
+                    animate={{ height: `${ingPct}%` }}
+                    transition={{
+                      duration: 0.32,
+                      delay: idx * 0.025,
+                      ease: FINTECH_EASE,
+                    }}
+                    className={`w-2.5 sm:w-3.5 rounded-t-full ${
                       item.ingresosUsd > 0
                         ? isHovered
-                          ? 'bg-gradient-to-t from-[#4c1d95] to-[#a855f7] scale-x-110'
+                          ? 'bg-gradient-to-t from-[#4c1d95] to-[#a855f7] scale-x-110 transition-transform'
                           : 'bg-gradient-to-t from-[#582d90] to-[#9333ea]'
                         : 'bg-zinc-100'
                     }`}
                   />
-                  <div
-                    style={{ height: `${gasPct}%` }}
-                    className={`w-2.5 sm:w-3.5 rounded-t-full transition-all duration-200 ${
+                  <motion.div
+                    initial={{ height: '0%' }}
+                    animate={{ height: `${gasPct}%` }}
+                    transition={{
+                      duration: 0.32,
+                      delay: idx * 0.025 + 0.03,
+                      ease: FINTECH_EASE,
+                    }}
+                    className={`w-2.5 sm:w-3.5 rounded-t-full ${
                       item.gastosUsd > 0
                         ? isHovered
-                          ? 'bg-gradient-to-t from-rose-600 to-rose-400 scale-x-110'
+                          ? 'bg-gradient-to-t from-rose-600 to-rose-400 scale-x-110 transition-transform'
                           : 'bg-gradient-to-t from-rose-500 to-rose-300'
                         : 'bg-zinc-100'
                     }`}
@@ -237,13 +275,18 @@ export default function MonthlyFinanceChart({
               </div>
             );
           })}
-        </div>
+        </motion.div>
       ) : (
-        <div
+        <motion.div
+          key="chart-fechas"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
           className={`h-[205px] flex items-end gap-1.5 pt-2 pb-2.5 px-1 overflow-x-auto ${scrollbarClasses}`}
           onMouseLeave={() => setActiveDateKey(null)}
         >
-          {pagosPorFecha.map((d) => {
+          {pagosPorFecha.map((d, idx) => {
             const pct = Math.max(10, Math.round((d.count / maxDailyCount) * 100));
             const isHovered = activeDateKey === d.fecha;
 
@@ -266,11 +309,17 @@ export default function MonthlyFinanceChart({
                   {d.count}
                 </span>
                 <div className="w-full flex items-end justify-center h-[132px]">
-                  <div
-                    style={{ height: `${pct}%` }}
-                    className={`w-3.5 sm:w-4 rounded-t-full transition-all duration-200 ${
+                  <motion.div
+                    initial={{ height: '0%' }}
+                    animate={{ height: `${pct}%` }}
+                    transition={{
+                      duration: 0.32,
+                      delay: Math.min(idx * 0.018, 0.18),
+                      ease: FINTECH_EASE,
+                    }}
+                    className={`w-3.5 sm:w-4 rounded-t-full ${
                       isHovered
-                        ? 'bg-gradient-to-t from-[#4c1d95] to-[#c084fc] scale-x-110 shadow-xs'
+                        ? 'bg-gradient-to-t from-[#4c1d95] to-[#c084fc] scale-x-110 shadow-xs transition-transform'
                         : 'bg-gradient-to-t from-[#582d90] to-[#a855f7]'
                     }`}
                   />
@@ -285,8 +334,9 @@ export default function MonthlyFinanceChart({
               </div>
             );
           })}
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

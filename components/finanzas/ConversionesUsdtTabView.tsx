@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { motion } from 'framer-motion';
 import { ArrowDownLeft, ArrowUpRight, Coins, Wallet } from 'lucide-react';
 import { FondoReserva, OperacionUsdt } from '@/lib/types';
 import {
@@ -9,6 +10,11 @@ import {
   formatTasa,
   formatUsdt,
 } from '@/lib/finanzas/formatters';
+import {
+  FINTECH_EASE,
+  SCALE_FADE_ITEM,
+  STAGGER_60_CONTAINER,
+} from './motion-presets';
 
 interface ConversionesUsdtTabViewProps {
   fondoReserva: FondoReserva;
@@ -36,9 +42,17 @@ export default function ConversionesUsdtTabView({
 
   return (
     <div className="space-y-4">
-      {/* KPIs de posición USDT */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white rounded-2xl p-4 border border-zinc-200/70">
+      {/* KPIs de posición USDT con scale-in sutil (0.98 -> 1) */}
+      <motion.div
+        variants={STAGGER_60_CONTAINER}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
+      >
+        <motion.div
+          variants={SCALE_FADE_ITEM}
+          className="fintech-card-hover bg-white rounded-2xl p-4 border border-zinc-200/70"
+        >
           <span className="text-[11px] text-zinc-400 uppercase font-medium">
             Reserva Trimestre Anterior
           </span>
@@ -48,9 +62,12 @@ export default function ConversionesUsdtTabView({
           <p className="text-[11px] text-zinc-400 mt-0.5">
             + ${fondoReserva.divisasUsd.toFixed(2)} divisas • {formatBs(fondoReserva.bolivares)}
           </p>
-        </div>
+        </motion.div>
 
-        <div className="bg-white rounded-2xl p-4 border border-zinc-200/70">
+        <motion.div
+          variants={SCALE_FADE_ITEM}
+          className="fintech-card-hover bg-white rounded-2xl p-4 border border-zinc-200/70"
+        >
           <span className="text-[11px] text-zinc-400 uppercase font-medium flex items-center gap-1">
             <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600" />
             Compras (Bs. → USDT)
@@ -61,9 +78,12 @@ export default function ConversionesUsdtTabView({
           <p className="text-[11px] text-zinc-500 font-mono mt-0.5">
             {formatBs(totalBsInvertidos)} ({comprasUsdt.length} op.)
           </p>
-        </div>
+        </motion.div>
 
-        <div className="bg-white rounded-2xl p-4 border border-zinc-200/70">
+        <motion.div
+          variants={SCALE_FADE_ITEM}
+          className="fintech-card-hover bg-white rounded-2xl p-4 border border-zinc-200/70"
+        >
           <span className="text-[11px] text-zinc-400 uppercase font-medium flex items-center gap-1">
             <ArrowDownLeft className="w-3.5 h-3.5 text-purple-600" />
             Liquidaciones (USDT → Bs.)
@@ -74,9 +94,12 @@ export default function ConversionesUsdtTabView({
           <p className="text-[11px] text-zinc-500 font-mono mt-0.5">
             {formatBs(totalBsRecibidos)} ({ventasUsdt.length} op.)
           </p>
-        </div>
+        </motion.div>
 
-        <div className="bg-gradient-to-br from-[#6838a8] to-[#4c1d95] text-white rounded-2xl p-4 shadow-sm">
+        <motion.div
+          variants={SCALE_FADE_ITEM}
+          className="fintech-card-hover bg-gradient-to-br from-[#6838a8] to-[#4c1d95] text-white rounded-2xl p-4 shadow-sm"
+        >
           <span className="text-[11px] text-purple-200 uppercase font-medium flex items-center gap-1.5">
             <Wallet className="w-3.5 h-3.5" />
             Saldo Binance • Total Reserva
@@ -87,11 +110,16 @@ export default function ConversionesUsdtTabView({
           <p className="text-[11px] text-purple-200/95 font-mono mt-0.5">
             Con divisas: ${disponibleConReserva.toFixed(2)} ({pctReservaDisp.toFixed(2)}%)
           </p>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
-      {/* Dos tablas lado a lado */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* Dos tablas lado a lado con entrada paralela suave */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, delay: 0.12, ease: FINTECH_EASE }}
+        className="grid grid-cols-1 lg:grid-cols-2 gap-4"
+      >
         {/* Tabla 1: Bs -> USDT */}
         <div className="bg-white rounded-[24px] p-5 border border-zinc-200/70 space-y-3">
           <div className="flex items-center justify-between">
@@ -203,7 +231,7 @@ export default function ConversionesUsdtTabView({
             </table>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

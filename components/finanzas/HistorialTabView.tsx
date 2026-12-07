@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useTransition } from 'react';
+import { motion } from 'framer-motion';
 import {
   Archive,
   ArrowRight,
@@ -19,6 +20,11 @@ import {
 } from '@/lib/finanzas/formatters';
 import { CICLOS_TRIMESTRALES, getNextPeriodoCycle } from '@/lib/finanzas/periodos';
 import { deleteArchivedPeriodAction } from '@/app/actions/finanzas';
+import {
+  FADE_LEFT_ITEM,
+  FINTECH_EASE,
+  STAGGER_70_CONTAINER,
+} from './motion-presets';
 
 interface HistorialTabViewProps {
   workspace: FinancialWorkspaceState;
@@ -78,7 +84,7 @@ export default function HistorialTabView({
     return (
       <div
         key={period.id}
-        className={`bg-white rounded-[24px] p-5 border transition space-y-4 ${
+        className={`fintech-card-hover bg-white rounded-[24px] p-5 border space-y-4 ${
           isActive
             ? 'border-purple-300/90 shadow-[0_6px_22px_-10px_rgba(104,56,168,0.28)]'
             : 'border-zinc-200/80 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)]'
@@ -125,7 +131,7 @@ export default function HistorialTabView({
             <button
               type="button"
               onClick={() => onInspectPeriod(period.id)}
-              className={`h-9 px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
+              className={`fintech-btn-hover h-9 px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                 isCurrentlyViewed
                   ? 'bg-zinc-900 text-white'
                   : 'bg-zinc-100 hover:bg-zinc-200/80 text-zinc-800'
@@ -139,7 +145,7 @@ export default function HistorialTabView({
               <button
                 type="button"
                 onClick={onOpenFinalizeModal}
-                className="h-9 px-3.5 rounded-full bg-[#6838a8] hover:bg-[#582d90] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                className="fintech-btn-hover h-9 px-3.5 rounded-full bg-[#6838a8] hover:bg-[#582d90] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
               >
                 <Flag className="w-3.5 h-3.5" />
                 <span>Finalizar período</span>
@@ -239,14 +245,20 @@ export default function HistorialTabView({
           )}
         </div>
 
-        {/* Línea visual del ciclo anual */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        {/* Línea visual del ciclo anual con aparición secuencial izq -> der (stagger 70ms) */}
+        <motion.div
+          variants={STAGGER_70_CONTAINER}
+          initial="hidden"
+          animate="visible"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+        >
           {CICLOS_TRIMESTRALES.map((ciclo, idx) => {
             const isCurrent = activePeriod?.ciclo === ciclo.id;
             return (
-              <div
+              <motion.div
                 key={ciclo.id}
-                className={`rounded-2xl p-3 border flex items-center justify-between ${
+                variants={FADE_LEFT_ITEM}
+                className={`fintech-card-hover rounded-2xl p-3 border flex items-center justify-between ${
                   isCurrent
                     ? 'bg-purple-50/70 border-purple-300 text-purple-950'
                     : 'bg-zinc-50/70 border-zinc-200/60 text-zinc-600'
@@ -265,24 +277,34 @@ export default function HistorialTabView({
                 ) : (
                   <ArrowRight className="w-3.5 h-3.5 opacity-40" />
                 )}
-              </div>
+              </motion.div>
             );
           })}
-        </div>
+        </motion.div>
       </div>
 
-      {/* Período Activo */}
+      {/* Período Activo con fade-up suave posterior al ciclo */}
       {activePeriod && (
-        <div className="space-y-2.5">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.26, delay: 0.14, ease: FINTECH_EASE }}
+          className="space-y-2.5"
+        >
           <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 px-1">
             Período en curso
           </h3>
           {renderPeriodCard(activePeriod, true)}
-        </div>
+        </motion.div>
       )}
 
-      {/* Períodos Archivados / Finalizados */}
-      <div className="space-y-2.5">
+      {/* Períodos Archivados / Finalizados con fade-up suave */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.26, delay: 0.2, ease: FINTECH_EASE }}
+        className="space-y-2.5"
+      >
         <div className="flex items-center justify-between px-1">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
             Períodos finalizados ({archivedPeriods.length})
@@ -307,7 +329,7 @@ export default function HistorialTabView({
             {archivedPeriods.map((period) => renderPeriodCard(period, false))}
           </div>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }
