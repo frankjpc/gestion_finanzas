@@ -133,7 +133,7 @@ export default function SalesChartCard({
               }}
               className={`px-3 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
                 viewMode === 'horas'
-                  ? 'bg-emerald-700 text-white shadow-2xs'
+                  ? 'bg-purple-700 text-white shadow-2xs'
                   : 'text-zinc-500 hover:text-zinc-800'
               }`}
             >
@@ -147,7 +147,7 @@ export default function SalesChartCard({
               }}
               className={`px-3 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
                 viewMode === 'mesas'
-                  ? 'bg-emerald-700 text-white shadow-2xs'
+                  ? 'bg-purple-700 text-white shadow-2xs'
                   : 'text-zinc-500 hover:text-zinc-800'
               }`}
             >
@@ -200,10 +200,10 @@ export default function SalesChartCard({
                   {/* Tooltip flotante sobre barra seleccionada/pico */}
                   {isHighlighted && (
                     <div className="mb-1.5 flex flex-col items-center animate-in fade-in duration-150">
-                      <span className="bg-emerald-800 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shadow-xs font-mono">
+                      <span className="bg-purple-800 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shadow-xs font-mono">
                         {bucket.cartones} cart.
                       </span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-white border-2 border-emerald-700 -mb-1 mt-0.5 z-10" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-white border-2 border-purple-700 -mb-1 mt-0.5 z-10" />
                     </div>
                   )}
 
@@ -213,7 +213,7 @@ export default function SalesChartCard({
                       bucket.cartones === 0
                         ? 'bg-zinc-100 border border-dashed border-zinc-200'
                         : isHighlighted
-                        ? 'bg-gradient-to-b from-[#0d8254] to-[#065234] shadow-[0_6px_16px_-4px_rgba(6,78,50,0.35)]'
+                        ? 'bg-gradient-to-b from-[#7e22ce] to-[#4c1d95] shadow-[0_6px_16px_-4px_rgba(104,56,168,0.35)]'
                         : 'hover:opacity-90'
                     }`}
                     style={{
@@ -221,7 +221,7 @@ export default function SalesChartCard({
                       ...(bucket.cartones > 0 && !isHighlighted
                         ? {
                             backgroundImage:
-                              'repeating-linear-gradient(135deg, #8fd0b5 0px, #8fd0b5 4px, #a8dec7 4px, #a8dec7 8px)',
+                              'repeating-linear-gradient(135deg, #c084fc 0px, #c084fc 4px, #d8b4fe 4px, #d8b4fe 8px)',
                           }
                         : {}),
                     }}
@@ -231,7 +231,7 @@ export default function SalesChartCard({
                 {/* Etiqueta eje X */}
                 <span
                   className={`mt-2 text-[10px] font-semibold tracking-wide uppercase truncate max-w-full ${
-                    isHighlighted ? 'text-emerald-800' : 'text-zinc-400 group-hover:text-zinc-600'
+                    isHighlighted ? 'text-purple-800' : 'text-zinc-400 group-hover:text-zinc-600'
                   }`}
                 >
                   {bucket.label}
@@ -250,7 +250,7 @@ export default function SalesChartCard({
             {highlightedBucket ? formatUsd(highlightedBucket.montoBs, tasaUsd) : '$0.00'} USD
           </strong>
         </span>
-        <span className="text-emerald-700 font-medium">
+        <span className="text-purple-700 font-medium">
           {viewMode === 'mesas' ? 'Comparativa 2 moderadores' : 'Últimas 6 horas'}
         </span>
       </div>

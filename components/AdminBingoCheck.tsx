@@ -314,17 +314,19 @@ export default function AdminBingoCheck({
             BARRA SUPERIOR (TOP PILL NAV)
             ===================================================================== */}
         <header className="bg-white rounded-full px-3 sm:px-5 py-2 border border-zinc-200/70 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.03)] flex items-center justify-between gap-2">
-          {/* Logo Marca */}
+          {/* Logo Marca INNOVART */}
           <div className="flex items-center gap-2.5 pl-1">
-            <div className="w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center shadow-xs shrink-0">
-              <Trophy className="w-4 h-4" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="INNOVART"
+              className="w-8 h-8 rounded-lg object-cover shadow-xs shrink-0 border border-purple-200/50"
+            />
             <div className="leading-tight">
               <span className="font-semibold text-sm sm:text-base text-zinc-900 tracking-tight block">
-                BingoPay
+                INNOVART
               </span>
               <span className="text-[10px] text-zinc-400 hidden sm:block">
-                Panel Administrador
+                Gestión Financiera
               </span>
             </div>
           </div>
@@ -356,7 +358,7 @@ export default function AdminBingoCheck({
               type="button"
               onClick={openVerifier}
               title="Buscar y verificar cartón ¡Bingo!"
-              className="w-9 h-9 rounded-full bg-zinc-100/80 hover:bg-emerald-50 hover:text-emerald-700 text-zinc-600 flex items-center justify-center transition cursor-pointer"
+              className="w-9 h-9 rounded-full bg-zinc-100/80 hover:bg-purple-50 hover:text-purple-700 text-zinc-600 flex items-center justify-center transition cursor-pointer"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -367,9 +369,9 @@ export default function AdminBingoCheck({
               title="Refrescar datos"
               className="w-9 h-9 rounded-full bg-zinc-100/80 hover:bg-zinc-200/70 text-zinc-600 flex items-center justify-center transition relative cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 ${isPending ? 'animate-spin text-emerald-700' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${isPending ? 'animate-spin text-purple-700' : ''}`} />
               {isSupabaseConfigured && !isDemoMode && (
-                <span className="w-2 h-2 rounded-full bg-emerald-500 absolute top-1.5 right-1.5 ring-2 ring-white animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-purple-600 absolute top-1.5 right-1.5 ring-2 ring-white animate-pulse" />
               )}
             </button>
 
@@ -394,7 +396,7 @@ export default function AdminBingoCheck({
                 onClick={() => setActiveTab(item.id)}
                 className={`flex-1 py-1.5 px-3 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
                   isActive
-                    ? 'bg-emerald-700 text-white shadow-2xs font-semibold'
+                    ? 'bg-[#6838a8] text-white shadow-2xs font-semibold'
                     : 'text-zinc-500 hover:text-zinc-900'
                 }`}
               >
@@ -423,7 +425,7 @@ export default function AdminBingoCheck({
                     title={item.label}
                     className={`w-9 h-9 rounded-full flex items-center justify-center transition cursor-pointer ${
                       isActive
-                        ? 'bg-emerald-700 text-white shadow-sm'
+                        ? 'bg-[#6838a8] text-white shadow-sm'
                         : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900'
                     }`}
                   >
@@ -458,7 +460,7 @@ export default function AdminBingoCheck({
                   title={isDemoMode ? 'Desactivar vista demo' : 'Cargar vista demo'}
                   className={`w-9 h-9 rounded-full flex items-center justify-center transition cursor-pointer ${
                     isDemoMode
-                      ? 'bg-emerald-50 text-emerald-700'
+                      ? 'bg-purple-50 text-purple-700'
                       : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900'
                   }`}
                 >
@@ -494,7 +496,7 @@ export default function AdminBingoCheck({
                         isDemoMode
                           ? 'text-amber-500'
                           : isSupabaseConfigured
-                          ? 'text-emerald-600'
+                          ? 'text-purple-600'
                           : 'text-zinc-400'
                       }`}
                     />
@@ -512,7 +514,7 @@ export default function AdminBingoCheck({
                 {editingTasa ? (
                   <form
                     onSubmit={handleSaveTasa}
-                    className="inline-flex items-center gap-1.5 bg-white border border-emerald-500 rounded-full px-3 py-1 shadow-xs"
+                    className="inline-flex items-center gap-1.5 bg-white border border-purple-500 rounded-full px-3 py-1 shadow-xs"
                   >
                     <span className="text-[11px] font-medium text-zinc-500">Bs/$:</span>
                     <input
@@ -526,7 +528,7 @@ export default function AdminBingoCheck({
                     />
                     <button
                       type="submit"
-                      className="w-6 h-6 rounded-full bg-emerald-700 text-white flex items-center justify-center cursor-pointer"
+                      className="w-6 h-6 rounded-full bg-[#6838a8] text-white flex items-center justify-center cursor-pointer"
                     >
                       <Check className="w-3.5 h-3.5" />
                     </button>
@@ -537,7 +539,7 @@ export default function AdminBingoCheck({
                     onClick={() => setEditingTasa(true)}
                     className="h-9 px-3.5 rounded-full bg-white hover:bg-zinc-50 border border-zinc-200/90 text-xs font-medium text-zinc-700 inline-flex items-center gap-2 shadow-2xs transition cursor-pointer"
                   >
-                    <DollarSign className="w-3.5 h-3.5 text-emerald-700" />
+                    <DollarSign className="w-3.5 h-3.5 text-purple-700" />
                     <span>
                       Tasa: <strong className="font-mono">{tasaUsd} Bs/$</strong>
                     </span>
@@ -551,11 +553,11 @@ export default function AdminBingoCheck({
                     onClick={handleToggleDemo}
                     className={`h-9 px-3.5 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${
                       isDemoMode
-                        ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                        ? 'bg-purple-50 border-purple-300 text-purple-800'
                         : 'bg-white hover:bg-zinc-50 border-zinc-200/90 text-zinc-700'
                     }`}
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                    <Sparkles className="w-3.5 h-3.5 text-purple-600" />
                     <span>{isDemoMode ? 'Salir de Demo' : 'Ver Demo'}</span>
                   </button>
                 )}
@@ -565,7 +567,7 @@ export default function AdminBingoCheck({
                   onClick={openVerifier}
                   className="h-9 px-4 rounded-full bg-white hover:bg-zinc-50 border border-zinc-200/90 text-xs font-semibold text-zinc-900 inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
                 >
-                  <Trophy className="w-3.5 h-3.5 text-emerald-700" />
+                  <Trophy className="w-3.5 h-3.5 text-purple-700" />
                   <span>+ Verificar Cartón</span>
                 </button>
               </div>
@@ -626,18 +628,18 @@ export default function AdminBingoCheck({
                           </button>
                         </div>
 
-                        {/* Bloque Esmeralda tipo Tarjeta Bancaria (como en la imagen) */}
-                        <div className="bg-gradient-to-br from-[#0e8658] via-[#0a6b45] to-[#064c31] text-white rounded-2xl p-4 relative overflow-hidden shadow-[0_8px_20px_-6px_rgba(6,78,50,0.45)]">
+                        {/* Bloque Púrpura INNOVART tipo Tarjeta Bancaria */}
+                        <div className="bg-gradient-to-br from-[#7e22ce] via-[#6838a8] to-[#4c1d95] text-white rounded-2xl p-4 relative overflow-hidden shadow-[0_8px_20px_-6px_rgba(104,56,168,0.45)]">
                           <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10 pointer-events-none" />
                           <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold tracking-wider uppercase text-emerald-100">
+                            <span className="text-[11px] font-bold tracking-wider uppercase text-purple-100">
                               PAGO MÓVIL
                             </span>
-                            <Wifi className="w-4 h-4 text-emerald-100 rotate-90" />
+                            <Wifi className="w-4 h-4 text-purple-100 rotate-90" />
                           </div>
 
                           <div className="mt-4">
-                            <span className="text-[11px] text-emerald-100/80 block">
+                            <span className="text-[11px] text-purple-100/80 block">
                               Bolívares Confirmados
                             </span>
                             <div className="text-2xl sm:text-[26px] font-bold font-mono tracking-tight leading-tight mt-0.5 truncate">
@@ -645,7 +647,7 @@ export default function AdminBingoCheck({
                             </div>
                           </div>
 
-                          <div className="mt-4 pt-2 border-t border-white/15 flex items-center justify-between text-[11px] text-emerald-100/90 font-mono">
+                          <div className="mt-4 pt-2 border-t border-white/15 flex items-center justify-between text-[11px] text-purple-100/90 font-mono">
                             <span>0102 • B. Venezuela</span>
                             <span>{ventasAprobadas.length} pagos</span>
                           </div>
@@ -668,7 +670,7 @@ export default function AdminBingoCheck({
                           type="button"
                           onClick={() => setEditingTasa(true)}
                           title="Cambiar tasa Bs/$"
-                          className="bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-semibold px-3 py-1.5 rounded-full shrink-0 font-mono transition cursor-pointer"
+                          className="bg-[#6838a8] hover:bg-[#582d90] text-white text-[11px] font-semibold px-3 py-1.5 rounded-full shrink-0 font-mono transition cursor-pointer"
                         >
                           {tasaUsd} Bs/$
                         </button>
@@ -735,12 +737,12 @@ export default function AdminBingoCheck({
                           / {totalCartonesCapacidad}
                         </span>
                       </div>
-                      <span className="inline-block mt-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2.5 py-0.5 rounded-full">
+                      <span className="inline-block mt-1 text-[11px] font-medium text-purple-700 bg-purple-50 border border-purple-200/60 px-2.5 py-0.5 rounded-full">
                         {porcentajeVendido}% completado • {totalCartonesRestantes} disp.
                       </span>
                     </div>
 
-                    {/* Curva SVG Esmeralda (Sparkline) */}
+                    {/* Curva SVG Púrpura INNOVART (Sparkline) */}
                     <div className="w-full h-16 overflow-hidden">
                       <svg
                         viewBox="0 0 280 70"
@@ -749,15 +751,15 @@ export default function AdminBingoCheck({
                       >
                         <defs>
                           <linearGradient id="bingoSparkFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
-                            <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+                            <stop offset="0%" stopColor="#9333ea" stopOpacity="0.28" />
+                            <stop offset="100%" stopColor="#9333ea" stopOpacity="0.0" />
                           </linearGradient>
                         </defs>
                         <path d={sparklinePath.area} fill="url(#bingoSparkFill)" />
                         <path
                           d={sparklinePath.line}
                           fill="none"
-                          stroke="#059669"
+                          stroke="#7e22ce"
                           strokeWidth="2.2"
                           strokeLinecap="round"
                         />
@@ -769,7 +771,7 @@ export default function AdminBingoCheck({
                       <button
                         type="button"
                         onClick={openVerifier}
-                        className="h-10 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer"
+                        className="h-10 rounded-full bg-[#6838a8] hover:bg-[#582d90] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer"
                       >
                         <Trophy className="w-3.5 h-3.5" />
                         <span>¡Bingo!</span>
@@ -811,7 +813,7 @@ export default function AdminBingoCheck({
                           cartones libres
                         </span>
                       </div>
-                      <span className="bg-emerald-700 text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
+                      <span className="bg-[#6838a8] text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
                         {moderadores.length} Mesas
                       </span>
                     </div>
@@ -835,7 +837,7 @@ export default function AdminBingoCheck({
                               key={mod.moderador_id}
                               className={`w-7 h-7 rounded-full border-2 border-white flex items-center justify-center text-[10px] font-bold ${
                                 idx === 0
-                                  ? 'bg-emerald-700 text-white'
+                                  ? 'bg-[#6838a8] text-white'
                                   : 'bg-zinc-800 text-white'
                               }`}
                             >
@@ -862,7 +864,7 @@ export default function AdminBingoCheck({
                               }
                               className={`w-full text-left bg-white border rounded-xl p-3 space-y-2 transition cursor-pointer ${
                                 isSelected
-                                  ? 'border-emerald-600 ring-1 ring-emerald-500/30'
+                                  ? 'border-purple-600 ring-1 ring-purple-500/30'
                                   : 'border-zinc-200/80 hover:border-zinc-300'
                               }`}
                             >
@@ -871,7 +873,7 @@ export default function AdminBingoCheck({
                                   <span
                                     className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
                                       idx === 0
-                                        ? 'bg-emerald-100 text-emerald-800'
+                                        ? 'bg-purple-100 text-purple-800'
                                         : 'bg-zinc-100 text-zinc-800'
                                     }`}
                                   >
@@ -890,7 +892,7 @@ export default function AdminBingoCheck({
                                 </div>
 
                                 <div className="text-right font-mono shrink-0">
-                                  <p className="text-xs font-bold text-emerald-700">
+                                  <p className="text-xs font-bold text-purple-700">
                                     {formatBs(mod.monto_total_recaudado)}
                                   </p>
                                   <p className="text-[10px] text-zinc-400">
@@ -912,7 +914,7 @@ export default function AdminBingoCheck({
                                 </div>
                                 <div className="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden">
                                   <div
-                                    className="h-full bg-emerald-600 rounded-full transition-all duration-300"
+                                    className="h-full bg-[#6838a8] rounded-full transition-all duration-300"
                                     style={{ width: `${modPct}%` }}
                                   />
                                 </div>
@@ -937,7 +939,7 @@ export default function AdminBingoCheck({
                     <span className="text-[11px] text-zinc-400 uppercase font-medium">
                       Total en Bolívares
                     </span>
-                    <div className="text-xl font-bold text-emerald-700 font-mono mt-1">
+                    <div className="text-xl font-bold text-purple-700 font-mono mt-1">
                       {formatBs(totalRecaudadoBs)}
                     </div>
                   </div>
@@ -961,7 +963,7 @@ export default function AdminBingoCheck({
                     <button
                       type="button"
                       onClick={handleExportCsv}
-                      className="h-9 px-3.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                      className="h-9 px-3.5 rounded-full bg-[#6838a8] hover:bg-[#582d90] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>CSV</span>
@@ -1039,7 +1041,7 @@ export default function AdminBingoCheck({
                             <div
                               className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-sm ${
                                 idx === 0
-                                  ? 'bg-emerald-700 text-white'
+                                  ? 'bg-[#6838a8] text-white'
                                   : 'bg-zinc-900 text-white'
                               }`}
                             >
@@ -1055,7 +1057,7 @@ export default function AdminBingoCheck({
                             </div>
                           </div>
 
-                          <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-3 py-1 rounded-full font-mono">
+                          <span className="bg-purple-50 text-purple-700 border border-purple-200 text-xs font-semibold px-3 py-1 rounded-full font-mono">
                             {pct}% vendido
                           </span>
                         </div>
@@ -1065,7 +1067,7 @@ export default function AdminBingoCheck({
                             <span className="text-[10px] text-zinc-400 uppercase block">
                               Recaudado Bs
                             </span>
-                            <span className="text-sm font-bold text-emerald-700 font-mono">
+                            <span className="text-sm font-bold text-purple-700 font-mono">
                               {formatBs(mod.monto_total_recaudado)}
                             </span>
                           </div>
@@ -1100,7 +1102,7 @@ export default function AdminBingoCheck({
                           </div>
                           <div className="w-full h-2 bg-zinc-100 rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-emerald-600 rounded-full transition-all duration-300"
+                              className="h-full bg-[#6838a8] rounded-full transition-all duration-300"
                               style={{ width: `${pct}%` }}
                             />
                           </div>

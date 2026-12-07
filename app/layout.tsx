@@ -3,13 +3,13 @@ import './globals.css';
 import NetworkStatusBanner from '@/components/NetworkStatusBanner';
 
 export const metadata: Metadata = {
-  title: 'Bingo Taquilla Móvil - Verificador de Pagos',
-  description: 'PWA minimalista fintech para verificación de pagos móviles y asignación de cartones de Bingo.',
+  title: 'INNOVART - Gestión Financiera',
+  description: 'Plataforma para administración financiera y verificación de pagos.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Bingo Taquilla',
+    title: 'INNOVART',
   },
 };
 
@@ -30,7 +30,7 @@ export default function RootLayout({
   return (
     <html lang="es" suppressHydrationWarning>
       <body
-        className="min-h-screen bg-[#fafafa] text-zinc-900 antialiased selection:bg-emerald-100 selection:text-emerald-900"
+        className="min-h-screen bg-[#fafafa] text-zinc-900 antialiased selection:bg-purple-100 selection:text-purple-900"
         suppressHydrationWarning
       >
         <NetworkStatusBanner />

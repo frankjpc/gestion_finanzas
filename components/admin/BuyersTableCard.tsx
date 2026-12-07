@@ -83,7 +83,7 @@ export default function BuyersTableCard({
             <h3 className="text-sm sm:text-base font-semibold text-zinc-900 tracking-tight">
               Personas que ya Cancelaron
             </h3>
-            <span className="bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[11px] font-semibold px-2 py-0.5 rounded-full font-mono">
+            <span className="bg-purple-50 text-purple-700 border border-purple-200/70 text-[11px] font-semibold px-2 py-0.5 rounded-full font-mono">
               {filteredVentas.length}
             </span>
           </div>
@@ -101,7 +101,7 @@ export default function BuyersTableCard({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Nombre, ref o #cartón..."
-              className="w-full h-9 pl-8 pr-3 bg-zinc-50 border border-zinc-200/80 focus:border-emerald-500 rounded-full text-xs text-zinc-800 placeholder-zinc-400 focus:outline-none transition"
+              className="w-full h-9 pl-8 pr-3 bg-zinc-50 border border-zinc-200/80 focus:border-purple-600 rounded-full text-xs text-zinc-800 placeholder-zinc-400 focus:outline-none transition"
             />
           </div>
 
@@ -126,7 +126,7 @@ export default function BuyersTableCard({
             onClick={() => onSelectModerator && onSelectModerator(null)}
             className={`px-3 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
               !selectedModeratorId
-                ? 'bg-emerald-700 text-white shadow-2xs'
+                ? 'bg-[#6838a8] text-white shadow-2xs'
                 : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70'
             }`}
           >
@@ -145,7 +145,7 @@ export default function BuyersTableCard({
                 }
                 className={`px-3 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
                   active
-                    ? 'bg-emerald-700 text-white shadow-2xs'
+                    ? 'bg-[#6838a8] text-white shadow-2xs'
                     : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70'
                 }`}
               >
@@ -194,7 +194,7 @@ export default function BuyersTableCard({
             <button
               type="button"
               onClick={onLoadDemo}
-              className="mt-2 inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium px-4 py-2 rounded-full shadow-xs transition cursor-pointer"
+              className="mt-2 inline-flex items-center gap-1.5 bg-[#6838a8] hover:bg-[#582d90] text-white text-xs font-medium px-4 py-2 rounded-full shadow-xs transition cursor-pointer"
             >
               <span>Cargar datos de ejemplo (2 mesas)</span>
             </button>
@@ -237,14 +237,14 @@ export default function BuyersTableCard({
                       {/* Comprador */}
                       <td className="py-3 pr-3">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-800 font-semibold text-[11px] flex items-center justify-center shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-purple-50 border border-purple-200/70 text-purple-800 font-semibold text-[11px] flex items-center justify-center shrink-0">
                             {getInitials(venta.comprador_nombre)}
                           </div>
                           <div className="min-w-0">
                             <p className="font-semibold text-zinc-900 truncate max-w-[190px]">
                               {venta.comprador_nombre}
                             </p>
-                            <p className="text-[11px] text-emerald-700 font-mono font-medium flex items-center gap-1 mt-0.5">
+                            <p className="text-[11px] text-purple-700 font-mono font-medium flex items-center gap-1 mt-0.5">
                               <Ticket className="w-3 h-3 shrink-0" />
                               <span>
                                 {formatCartonRange(venta.carton_desde, venta.carton_hasta)} ({venta.cantidad_cartones})
@@ -274,8 +274,8 @@ export default function BuyersTableCard({
                       {/* Estado */}
                       <td className="py-3 pr-3">
                         {isPaid ? (
-                          <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200/70 text-[11px] font-medium px-2.5 py-0.5 rounded-full">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          <span className="inline-flex items-center gap-1.5 bg-purple-50 text-purple-800 border border-purple-200/70 text-[11px] font-medium px-2.5 py-0.5 rounded-full">
+                            <span className="w-1.5 h-1.5 rounded-full bg-purple-600" />
                             Cancelado
                           </span>
                         ) : (
@@ -304,7 +304,7 @@ export default function BuyersTableCard({
                               type="button"
                               onClick={() => onViewReceipt(venta.comprobante_url!)}
                               title="Ver comprobante"
-                              className="p-1.5 rounded-lg text-zinc-500 hover:text-emerald-700 hover:bg-emerald-50 transition cursor-pointer"
+                              className="p-1.5 rounded-lg text-zinc-500 hover:text-purple-700 hover:bg-purple-50 transition cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
@@ -346,7 +346,7 @@ export default function BuyersTableCard({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-800 font-semibold text-xs flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-full bg-purple-50 border border-purple-200/70 text-purple-800 font-semibold text-xs flex items-center justify-center shrink-0">
                         {getInitials(venta.comprador_nombre)}
                       </div>
                       <div className="min-w-0">
@@ -369,12 +369,12 @@ export default function BuyersTableCard({
 
                   <div className="flex items-center justify-between pt-1 border-t border-zinc-200/60">
                     <div className="flex items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-full">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-purple-700 bg-purple-50 border border-purple-200/60 px-2 py-0.5 rounded-full">
                         <Ticket className="w-3 h-3" />
                         {formatCartonRange(venta.carton_desde, venta.carton_hasta)}
                       </span>
                       {isPaid ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-medium">
+                        <span className="inline-flex items-center gap-1 text-[10px] text-purple-700 font-medium">
                           <CheckCircle2 className="w-3 h-3" /> Pagado
                         </span>
                       ) : (
@@ -389,7 +389,7 @@ export default function BuyersTableCard({
                         <button
                           type="button"
                           onClick={() => onViewReceipt(venta.comprobante_url!)}
-                          className="text-[11px] font-medium text-emerald-700 bg-white border border-zinc-200 px-2.5 py-1 rounded-full"
+                          className="text-[11px] font-medium text-purple-700 bg-white border border-zinc-200 px-2.5 py-1 rounded-full"
                         >
                           Comprobante
                         </button>
@@ -422,7 +422,7 @@ export default function BuyersTableCard({
             <button
               type="button"
               onClick={onExpandAll}
-              className="font-medium text-emerald-700 hover:text-emerald-800 hover:underline cursor-pointer"
+              className="font-medium text-purple-700 hover:text-purple-800 hover:underline cursor-pointer"
             >
               Ampliar vista →
             </button>

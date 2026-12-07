@@ -293,7 +293,7 @@ export default function ModeradorTerminal({
       {terminalState === 'SCANNING' && (
         <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-5">
           <div className="relative">
-            <div className="w-28 h-28 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shadow-sm relative overflow-hidden">
+            <div className="w-28 h-28 rounded-2xl bg-purple-50 border border-purple-200 flex items-center justify-center shadow-sm relative overflow-hidden">
               {receiptPreviewUrl ? (
                 <img
                   src={receiptPreviewUrl}
@@ -302,7 +302,7 @@ export default function ModeradorTerminal({
                 />
               ) : null}
               <div className="absolute inset-0 bg-white/40 flex items-center justify-center">
-                <Sparkles className="w-10 h-10 text-emerald-600 animate-spin" />
+                <Sparkles className="w-10 h-10 text-purple-600 animate-spin" />
               </div>
             </div>
           </div>
@@ -317,7 +317,7 @@ export default function ModeradorTerminal({
           </div>
 
           <div className="inline-flex items-center space-x-2 bg-white px-3.5 py-1.5 rounded-full border border-zinc-200 text-xs text-zinc-600 shadow-xs">
-            <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+            <RefreshCw className="w-3.5 h-3.5 animate-spin text-purple-600" />
             <span>Procesando imagen</span>
           </div>
         </div>
@@ -333,7 +333,7 @@ export default function ModeradorTerminal({
             {/* Header del Modal */}
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
               <div className="flex items-center space-x-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                <ShieldCheck className="w-5 h-5 text-purple-600" />
                 <h2 className="text-sm font-semibold text-zinc-900 uppercase tracking-wide">
                   Verificar y Asignar Cartones
                 </h2>
@@ -381,7 +381,7 @@ export default function ModeradorTerminal({
               {/* SELECTOR DE CARTONES (1, 2, 3) */}
               <div>
                 <label className="block text-xs font-medium text-zinc-500 mb-1.5 flex items-center gap-1.5 uppercase tracking-wider">
-                  <Ticket className="w-3.5 h-3.5 text-emerald-600" />
+                  <Ticket className="w-3.5 h-3.5 text-purple-600" />
                   Cantidad de Cartones
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -398,7 +398,7 @@ export default function ModeradorTerminal({
                         }}
                         className={`min-h-[50px] rounded-xl font-semibold text-lg flex flex-col items-center justify-center transition border ${
                           isSelected
-                            ? 'bg-emerald-50 text-emerald-800 border-2 border-emerald-600 shadow-xs'
+                            ? 'bg-purple-50 text-purple-900 border-2 border-[#6838a8] shadow-xs'
                             : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-700 border-zinc-200 active:scale-95'
                         }`}
                       >
@@ -415,7 +415,7 @@ export default function ModeradorTerminal({
               {/* NOMBRE DEL COMPRADOR */}
               <div>
                 <label className="block text-xs font-medium text-zinc-500 mb-1 flex items-center gap-1.5 uppercase tracking-wider">
-                  <User className="w-3.5 h-3.5 text-emerald-600" />
+                  <User className="w-3.5 h-3.5 text-purple-600" />
                   Nombre del Comprador *
                 </label>
                 <input
@@ -425,7 +425,7 @@ export default function ModeradorTerminal({
                   placeholder="Ej: Carmen Gómez"
                   value={compradorNombre}
                   onChange={(e) => setCompradorNombre(e.target.value)}
-                  className="w-full min-h-[44px] bg-white border border-zinc-200 focus:border-emerald-500 rounded-xl px-3.5 text-sm font-semibold text-zinc-900 placeholder-zinc-400 focus:outline-none transition"
+                  className="w-full min-h-[44px] bg-white border border-zinc-200 focus:border-purple-600 rounded-xl px-3.5 text-sm font-semibold text-zinc-900 placeholder-zinc-400 focus:outline-none transition"
                 />
               </div>
 
@@ -442,7 +442,7 @@ export default function ModeradorTerminal({
                     placeholder="Banesco / BDV..."
                     value={bancoOrigen}
                     onChange={(e) => setBancoOrigen(e.target.value.toUpperCase())}
-                    className="w-full min-h-[42px] bg-white border border-zinc-200 focus:border-emerald-500 rounded-xl px-3 text-xs font-semibold text-zinc-900 uppercase focus:outline-none"
+                    className="w-full min-h-[42px] bg-white border border-zinc-200 focus:border-purple-600 rounded-xl px-3 text-xs font-semibold text-zinc-900 uppercase focus:outline-none"
                   />
                 </div>
 
@@ -457,7 +457,7 @@ export default function ModeradorTerminal({
                     placeholder="Dígitos ref"
                     value={referencia}
                     onChange={(e) => setReferencia(e.target.value.trim())}
-                    className="w-full min-h-[42px] bg-white border border-zinc-200 focus:border-emerald-500 rounded-xl px-3 text-xs font-mono font-semibold text-zinc-900 focus:outline-none"
+                    className="w-full min-h-[42px] bg-white border border-zinc-200 focus:border-purple-600 rounded-xl px-3 text-xs font-mono font-semibold text-zinc-900 focus:outline-none"
                   />
                 </div>
               </div>
@@ -484,7 +484,7 @@ export default function ModeradorTerminal({
                   className={`w-full min-h-[42px] bg-white border rounded-xl px-3 text-sm font-semibold focus:outline-none ${
                     hayDescuadreMonto
                       ? 'border-amber-400 text-amber-900 focus:border-amber-500'
-                      : 'border-zinc-200 text-zinc-900 focus:border-emerald-500'
+                      : 'border-zinc-200 text-zinc-900 focus:border-purple-600'
                   }`}
                 />
               </div>
@@ -502,7 +502,7 @@ export default function ModeradorTerminal({
                     <button
                       type="button"
                       onClick={handleTriggerCamera}
-                      className="text-xs text-emerald-700 font-medium hover:underline"
+                      className="text-xs text-purple-700 font-medium hover:underline"
                     >
                       Tomar otra foto
                     </button>
@@ -515,7 +515,7 @@ export default function ModeradorTerminal({
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="w-full h-13 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 text-white font-medium text-base rounded-xl shadow-sm flex items-center justify-center space-x-2 transition"
+                  className="w-full h-13 bg-[#6838a8] hover:bg-[#582d90] active:bg-[#482278] disabled:opacity-50 text-white font-medium text-base rounded-xl shadow-sm flex items-center justify-center space-x-2 transition"
                 >
                   {isPending ? (
                     <>
@@ -551,8 +551,8 @@ export default function ModeradorTerminal({
           
           {/* Header Superior */}
           <div className="pt-2">
-            <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider shadow-xs">
-              <Check className="w-4 h-4 stroke-[2.5] text-emerald-600" /> Pago y Cartones Aprobados
+            <span className="inline-flex items-center gap-1.5 bg-purple-50 text-purple-800 border border-purple-200 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider shadow-xs">
+              <Check className="w-4 h-4 stroke-[2.5] text-purple-600" /> Pago y Cartones Aprobados
             </span>
           </div>
 
@@ -562,8 +562,8 @@ export default function ModeradorTerminal({
               Entregar Cartones al Comprador:
             </p>
 
-            <div className="bg-white border-2 border-emerald-500 rounded-2xl p-6 shadow-sm space-y-1">
-              <div className="text-4xl sm:text-5xl font-bold text-emerald-700 tracking-tight font-mono">
+            <div className="bg-white border-2 border-purple-600 rounded-2xl p-6 shadow-sm space-y-1">
+              <div className="text-4xl sm:text-5xl font-bold text-purple-800 tracking-tight font-mono">
                 {resultadoAsignacion.carton_desde === resultadoAsignacion.carton_hasta ? (
                   `#${resultadoAsignacion.carton_desde}`
                 ) : (
@@ -591,7 +591,7 @@ export default function ModeradorTerminal({
             <button
               type="button"
               onClick={handleResetForNextCustomer}
-              className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium text-base rounded-xl shadow-sm flex items-center justify-center gap-2 transition"
+              className="w-full h-14 bg-[#6838a8] hover:bg-[#582d90] active:bg-[#482278] text-white font-medium text-base rounded-xl shadow-sm flex items-center justify-center gap-2 transition"
             >
               <span>Siguiente Venta (Listo)</span>
               <ArrowRight className="w-5 h-5 stroke-[2]" />

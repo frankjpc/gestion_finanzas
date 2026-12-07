@@ -39,7 +39,7 @@ export default function NetworkStatusBanner() {
       className={`fixed top-0 inset-x-0 z-50 py-1.5 px-4 text-center text-xs font-medium flex items-center justify-center gap-2 transition-all ${
         !isOnline
           ? 'bg-rose-600 text-white shadow-sm animate-pulse'
-          : 'bg-emerald-600 text-white shadow-sm'
+          : 'bg-[#6838a8] text-white shadow-sm'
       }`}
     >
       {!isOnline ? (

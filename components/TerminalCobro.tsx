@@ -127,8 +127,8 @@ export default function TerminalCobro({
         {/* Vendedor y Mesa */}
         <div className="flex items-center gap-3 min-w-0">
           <div className="relative flex h-2.5 w-2.5 shrink-0">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-60" />
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-purple-600" />
           </div>
 
           <div className="min-w-0">
@@ -143,12 +143,12 @@ export default function TerminalCobro({
         </div>
 
         {/* Badge de Stock de Cartones */}
-        <div className="bg-emerald-50 border border-emerald-200/60 rounded-xl px-2.5 py-1 text-right shrink-0 ml-2">
-          <span className="text-[10px] text-emerald-800 font-medium block leading-none uppercase tracking-wider">
+        <div className="bg-purple-50 border border-purple-200/60 rounded-xl px-2.5 py-1 text-right shrink-0 ml-2">
+          <span className="text-[10px] text-purple-800 font-medium block leading-none uppercase tracking-wider">
             Stock
           </span>
-          <span className="text-sm font-semibold text-emerald-700 font-mono leading-tight">
-            {moderador.disponibles} <span className="text-xs font-normal text-emerald-600">disp.</span>
+          <span className="text-sm font-semibold text-purple-700 font-mono leading-tight">
+            {moderador.disponibles} <span className="text-xs font-normal text-purple-600">disp.</span>
           </span>
         </div>
       </header>
@@ -186,13 +186,13 @@ export default function TerminalCobro({
           </div>
         </div>
 
-        {/* BADGE DE TARIFA: ESMERALDA MINIMALISTA */}
-        <div className="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs font-medium px-3.5 py-1.5 rounded-full shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-          <span className="font-semibold text-emerald-900">
+        {/* BADGE DE TARIFA: MORADO INNOVART */}
+        <div className="inline-flex items-center gap-2 bg-purple-50 border border-purple-200/80 text-purple-800 text-xs font-medium px-3.5 py-1.5 rounded-full shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          <span className="w-1.5 h-1.5 rounded-full bg-purple-600" />
+          <span className="font-semibold text-purple-950">
             {pagoMovil.precioUnitario} {pagoMovil.moneda} por cartón
           </span>
-          <span className="text-emerald-700/80 font-normal">
+          <span className="text-purple-700/80 font-normal">
             • Máximo {pagoMovil.maxCartones}
           </span>
         </div>
@@ -229,13 +229,13 @@ export default function TerminalCobro({
               onClick={() => handleCopy('telefono', pagoMovil.telefono)}
               className={`min-h-[34px] px-2.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition active:scale-95 ${
                 copiedField === 'telefono'
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-300 font-semibold'
+                  ? 'bg-purple-50 text-purple-700 border-purple-300 font-semibold'
                   : 'bg-white hover:bg-zinc-100 text-zinc-700 border-zinc-200 shadow-sm'
               }`}
             >
               {copiedField === 'telefono' ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5]" />
+                  <Check className="w-3.5 h-3.5 text-purple-600 stroke-[2.5]" />
                   <span>Copiado</span>
                 </>
               ) : (
@@ -263,13 +263,13 @@ export default function TerminalCobro({
               onClick={() => handleCopy('cedula', pagoMovil.cedula)}
               className={`min-h-[34px] px-2.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition active:scale-95 ${
                 copiedField === 'cedula'
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-300 font-semibold'
+                  ? 'bg-purple-50 text-purple-700 border-purple-300 font-semibold'
                   : 'bg-white hover:bg-zinc-100 text-zinc-700 border-zinc-200 shadow-sm'
               }`}
             >
               {copiedField === 'cedula' ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5]" />
+                  <Check className="w-3.5 h-3.5 text-purple-600 stroke-[2.5]" />
                   <span>Copiado</span>
                 </>
               ) : (
@@ -287,11 +287,11 @@ export default function TerminalCobro({
           3. CTA PRINCIPAL + TEXTO DE AYUDA + ACCESO DISCRETO AL ADMIN
           ========================================================================= */}
       <footer className="pt-2 pb-safe shrink-0 space-y-2">
-        {/* Botón Principal (54px de altura, Verde Esmeralda Marca, Sombra Sutil) */}
+        {/* Botón Principal (54px de altura, Morado INNOVART, Sombra Sutil) */}
         <button
           type="button"
           onClick={handleTriggerCamera}
-          className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium text-base tracking-wide rounded-xl shadow-[0_1px_3px_rgba(0,0,0,0.1)] flex items-center justify-center gap-2.5 transition active:scale-[0.99] cursor-pointer"
+          className="w-full h-14 bg-[#6838a8] hover:bg-[#582d90] active:bg-[#482278] text-white font-medium text-base tracking-wide rounded-xl shadow-[0_4px_12px_rgba(104,56,168,0.25)] flex items-center justify-center gap-2.5 transition active:scale-[0.99] cursor-pointer"
         >
           <Camera className="w-5 h-5 text-white stroke-[2]" />
           <span>Capturar comprobante</span>
@@ -321,7 +321,7 @@ export default function TerminalCobro({
           <div className="bg-white border border-zinc-200 rounded-2xl p-5 w-full max-w-xs shadow-xl animate-in zoom-in-95 duration-100">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
               <span className="text-xs font-semibold text-zinc-900 uppercase tracking-wider flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-emerald-600" />
+                <Lock className="w-3.5 h-3.5 text-purple-600" />
                 Acceso Admin
               </span>
               <button
@@ -338,7 +338,7 @@ export default function TerminalCobro({
 
             <form onSubmit={handleAdminAccess} className="mt-4 space-y-3">
               <p className="text-xs text-zinc-500">
-                Ingrese el código de acceso para entrar a la consola de tarima:
+                Ingrese el código de acceso para entrar a la consola:
               </p>
               <input
                 type="password"
@@ -349,7 +349,7 @@ export default function TerminalCobro({
                 className={`w-full h-11 bg-zinc-50 border rounded-xl px-3 text-center text-sm font-mono tracking-widest focus:outline-none transition ${
                   pinError
                     ? 'border-red-400 text-red-600'
-                    : 'border-zinc-200 focus:border-emerald-500'
+                    : 'border-zinc-200 focus:border-purple-600'
                 }`}
               />
               {pinError && (
@@ -367,7 +367,7 @@ export default function TerminalCobro({
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 h-9 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-medium text-white"
+                  className="flex-1 h-9 rounded-lg bg-[#6838a8] hover:bg-[#582d90] text-xs font-medium text-white"
                 >
                   Entrar
                 </button>
