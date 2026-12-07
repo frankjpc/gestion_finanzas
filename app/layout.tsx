@@ -6,6 +6,10 @@ export const metadata: Metadata = {
   title: 'INNOVART - Gestión Financiera',
   description: 'Plataforma para administración financiera y verificación de pagos.',
   manifest: '/manifest.json',
+  icons: {
+    icon: '/Innovart-logo.jpg',
+    apple: '/Innovart-logo.jpg',
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
@@ -16,10 +20,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: 'cover',
-  themeColor: '#fafafa',
+  themeColor: '#0c051a',
 };
 
 export default function RootLayout({

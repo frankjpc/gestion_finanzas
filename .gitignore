@@ -8,12 +8,15 @@
 /out/
 /build
 
-# Variables de entorno y claves privadas (Supabase, API de Gemini, etc.)
+# Variables de entorno y claves privadas
 .env
 .env*.local
 .env.development.local
 .env.test.local
 .env.production.local
+
+# Caché local de archivos Excel cargados en tiempo de ejecución
+/data/finanzas-uploaded.json
 
 # Registros de errores y depuración
 npm-debug.log*

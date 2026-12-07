@@ -12,11 +12,13 @@ export default function NetworkStatusBanner() {
 
     setIsOnline(navigator.onLine);
 
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
     const handleOnline = () => {
       setIsOnline(true);
       setWasOffline(true);
-      const timer = setTimeout(() => setWasOffline(false), 3000);
-      return () => clearTimeout(timer);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => setWasOffline(false), 3000);
     };
 
     const handleOffline = () => {
@@ -27,6 +29,7 @@ export default function NetworkStatusBanner() {
     window.addEventListener('offline', handleOffline);
 
     return () => {
+      if (timer) clearTimeout(timer);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
@@ -45,12 +48,12 @@ export default function NetworkStatusBanner() {
       {!isOnline ? (
         <>
           <WifiOff className="w-4 h-4 shrink-0" />
-          <span>Sin conexión a Internet. Verifique los datos móviles o Wi-Fi del evento.</span>
+          <span>Sin conexión de red. Verifica tu acceso a Internet.</span>
         </>
       ) : (
         <>
           <Wifi className="w-4 h-4 shrink-0" />
-          <span>Conexión restablecida con el servidor del evento.</span>
+          <span>Conexión de red restablecida.</span>
         </>
       )}
     </div>

@@ -1,74 +1,73 @@
-export type RolUsuario = 'admin' | 'moderador';
-
-export interface Perfil {
-  id: string;
-  nombre: string;
-  rol: RolUsuario;
-  telefono_contacto?: string | null;
-  activo: boolean;
-  created_at: string;
-}
-
-export interface LoteTalonario {
-  id: string;
-  moderador_id: string;
-  bloque_nombre: string;
-  numero_inicial: number;
-  numero_final: number;
-  siguiente_disponible: number;
-  activo: boolean;
-  created_at: string;
-}
-
-export interface VentaBingo {
-  id: string;
-  moderador_id: string;
-  lote_id: string;
-  comprador_nombre: string;
-  banco_origen: string;
+export interface PagoTesoreria {
+  nro: number;
+  integrante: string;
+  cedula: string;
+  fecha: string; // YYYY-MM-DD
+  mes: string; // 'Octubre' | 'Noviembre' | 'Diciembre' | ...
   referencia: string;
-  monto: number;
-  cantidad_cartones: number;
-  carton_desde: number;
-  carton_hasta: number;
-  comprobante_url?: string | null;
-  estado: 'aprobado' | 'anulado';
-  created_at: string;
-  perfiles?: {
-    nombre: string;
+  montoBs: number;
+  tasaBcv: number;
+  montoUsd: number;
+}
+
+export type CategoriaGasto =
+  | 'Lanyards & Identificación'
+  | 'Audio & Equipos'
+  | 'Proyecto Sensor Dactilar'
+  | 'Ponentes & Eventos'
+  | 'Publicidad & Papelería'
+  | 'Envíos & Logística'
+  | 'Ajustes de Tesorería';
+
+export interface MovimientoPresupuesto {
+  id: string;
+  concepto: string;
+  tipo: 'ingreso' | 'gasto';
+  categoria?: CategoriaGasto;
+  mes: string;
+  fecha: string; // YYYY-MM-DD
+  montoBs: number;
+  tasaBcv: number;
+  montoUsd: number;
+}
+
+export interface OperacionUsdt {
+  id: string;
+  tipo: 'compra_usdt' | 'venta_usdt';
+  fecha: string; // YYYY-MM-DD
+  montoBs: number;
+  tasa: number;
+  montoUsdt: number;
+  plataforma: string;
+  comentario: string;
+}
+
+export interface ResumenMensual {
+  mes: string;
+  ingresosUsd: number;
+  gastosUsd: number;
+}
+
+export interface FondoReserva {
+  divisasUsd: number;
+  usdt: number;
+  bolivares: number;
+}
+
+export interface FinancialDataset {
+  metadata: {
+    sourceFileName: string;
+    updatedAt: string;
+    isDefaultSeed: boolean;
+    fixesApplied: string[];
+  };
+  fondoReserva: FondoReserva;
+  historicoMensual: ResumenMensual[];
+  ingresos: MovimientoPresupuesto[];
+  gastos: MovimientoPresupuesto[];
+  tesoreria: PagoTesoreria[];
+  conversiones: {
+    comprasUsdt: OperacionUsdt[];
+    ventasUsdt: OperacionUsdt[];
   };
 }
-
-export interface OCRReceiptResult {
-  banco_origen: string;
-  referencia: string;
-  monto: number;
-  telefono_origen?: string;
-  fecha_hora?: string;
-  confianza?: 'alta' | 'media' | 'baja';
-}
-
-export interface AsignarCartonesResponse {
-  success: boolean;
-  venta_id?: string;
-  carton_desde?: number;
-  carton_hasta?: number;
-  restantes?: number;
-  comprador_nombre?: string;
-  bloque_nombre?: string;
-  error?: string;
-}
-
-export interface ModeradorStats {
-  moderador_id: string;
-  moderador_nombre: string;
-  bloque_nombre: string;
-  numero_inicial: number;
-  numero_final: number;
-  siguiente_disponible: number;
-  total_lote: number;
-  cartones_vendidos: number;
-  cartones_restantes: number;
-  monto_total_recaudado: number;
-}
-
