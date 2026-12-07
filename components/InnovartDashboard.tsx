@@ -470,20 +470,22 @@ export default function InnovartDashboard({
                     </button>
                   </div>
 
-                  <div className="text-center pt-1">
+                  <div className="text-center pt-1 space-y-1.5">
                     <span className="text-[11px] text-zinc-400 block">
-                      USDT Estimados Disponibles
+                      Disponible Total con Reserva
                     </span>
-                    <div className="text-3xl sm:text-4xl font-bold text-zinc-900 font-mono tracking-tight mt-0.5">
-                      {summary.usdtDisponibleActual.toFixed(2)}{' '}
-                      <span className="text-base font-semibold text-purple-700">
-                        USDT
+                    <div className="text-3xl sm:text-4xl font-bold text-zinc-900 font-mono tracking-tight">
+                      {formatUsd(summary.disponibleTotalConReservaUsd)}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-1.5">
+                      <span className="inline-block text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full font-mono">
+                        {summary.porcentajeReservaDisponible.toFixed(2)}% reserva disp.
+                      </span>
+                      <span className="inline-block text-[11px] font-medium text-purple-700 bg-purple-50 border border-purple-200/60 px-2.5 py-0.5 rounded-full font-mono">
+                        {summary.usdtDisponibleActual.toFixed(2)} USDT + $
+                        {dataset.fondoReserva.divisasUsd.toFixed(2)} Div.
                       </span>
                     </div>
-                    <span className="inline-block mt-1.5 text-[11px] font-medium text-purple-700 bg-purple-50 border border-purple-200/60 px-2.5 py-0.5 rounded-full font-mono">
-                      +${dataset.fondoReserva.divisasUsd.toFixed(2)} Divisas • Reserva{' '}
-                      {formatBs(dataset.fondoReserva.bolivares)}
-                    </span>
                   </div>
 
                   {/* Sparkline de recaudación acumulada */}

@@ -156,17 +156,18 @@ const RAW_GASTOS: [string, string, number, number][] = [
   ['50% de las 2 carcasas del sensor dactilar', '2026-11-26', 8093.86, 924.35],
   ['Envio MRW Ccs a Mcy de carcasas del sensor', '2026-11-27', 3192.0, 926.35],
   ['3 unds de lanyards', '2026-11-28', 8330.0, 926.35],
+  ['Pago de envio de lanyards MRW Ccs a Mcy', '2026-12-04', 12494.4, 935.48],
 ];
 
 export const INITIAL_FINANCIAL_DATASET: FinancialDataset = {
   metadata: {
     sourceFileName: 'Presupuesto & Tesorería Trimestral Q4 2026.xlsx',
-    updatedAt: '2026-11-28T18:00:00.000Z',
+    updatedAt: '2026-12-05T18:00:00.000Z',
     isDefaultSeed: true,
     fixesApplied: [
       'Corregido #VALUE! en Tesorería!I84 sumando las 77 filas reales ($390.41)',
-      'Convertida fecha serial 46354 en Presupuesto!P97 a 28/11/2026',
-      'Calculados subtotales trimestrales en Bolívares para Ingresos y Gastos',
+      'Convertida fecha serial 46354 en Presupuesto!P100 a 28/11/2026',
+      'Calculado Disponible Total con Reserva dinámicamente ($108.19 • 71.79%)',
     ],
   },
   fondoReserva: {
@@ -182,7 +183,7 @@ export const INITIAL_FINANCIAL_DATASET: FinancialDataset = {
     { mes: 'Sep', ingresosUsd: 0, gastosUsd: 0 },
     { mes: 'Oct', ingresosUsd: 321.0, gastosUsd: 31.67 },
     { mes: 'Nov', ingresosUsd: 78.04, gastosUsd: 406.62 },
-    { mes: 'Dic', ingresosUsd: 0, gastosUsd: 0 },
+    { mes: 'Dic', ingresosUsd: 0, gastosUsd: 13.36 },
   ],
   ingresos: buildSeedIngresos(),
   gastos: RAW_GASTOS.map(([concepto, fecha, montoBs, tasaBcv], i) => ({
@@ -281,6 +282,16 @@ export const INITIAL_FINANCIAL_DATASET: FinancialDataset = {
         plataforma: 'Binance',
         tasa: 1080.0,
         montoBs: 1000.0,
+        comentario: 'De este total de USDT se hizo la adquisición de bolívares',
+      },
+      {
+        id: 'sell-6',
+        tipo: 'venta_usdt',
+        fecha: '2026-12-05',
+        montoUsdt: 12.13,
+        plataforma: 'Binance',
+        tasa: 1076.52,
+        montoBs: 13000.0,
         comentario: 'De este total de USDT se hizo la adquisición de bolívares',
       },
     ],

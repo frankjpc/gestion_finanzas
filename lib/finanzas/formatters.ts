@@ -160,13 +160,22 @@ export function computeFinancialSummary(data: FinancialDataset) {
   const usdtDisponibleActual =
     data.fondoReserva.usdt + usdtComprados - usdtVendidos;
 
+  const disponibleTotalConReservaUsd =
+    usdtDisponibleActual + data.fondoReserva.divisasUsd;
+  const reservaInicialTotalUsd =
+    data.fondoReserva.divisasUsd + data.fondoReserva.usdt;
+  const porcentajeReservaDisponible =
+    reservaInicialTotalUsd > 0
+      ? (disponibleTotalConReservaUsd / reservaInicialTotalUsd) * 100
+      : 0;
+
   // Última tasa BCV registrada
   const allTasas = [
     ...data.ingresos.map((i) => i.tasaBcv),
     ...data.gastos.map((g) => g.tasaBcv),
     ...data.tesoreria.map((t) => t.tasaBcv),
   ].filter((t) => t > 0);
-  const ultimaTasaBcv = allTasas.length > 0 ? allTasas[allTasas.length - 1] : 926.35;
+  const ultimaTasaBcv = allTasas.length > 0 ? allTasas[allTasas.length - 1] : 935.48;
 
   return {
     totalIngresosBs,
@@ -185,6 +194,9 @@ export function computeFinancialSummary(data: FinancialDataset) {
     usdtVendidos,
     bsObtenidosDeUsdt,
     usdtDisponibleActual,
+    disponibleTotalConReservaUsd,
+    reservaInicialTotalUsd,
+    porcentajeReservaDisponible,
     ultimaTasaBcv,
   };
 }

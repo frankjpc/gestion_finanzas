@@ -29,6 +29,10 @@ export default function ConversionesUsdtTabView({
 
   const saldoActualUsdt =
     fondoReserva.usdt + totalCompradoUsdt - totalVendidoUsdt;
+  const disponibleConReserva = saldoActualUsdt + fondoReserva.divisasUsd;
+  const reservaBaseTotal = fondoReserva.usdt + fondoReserva.divisasUsd;
+  const pctReservaDisp =
+    reservaBaseTotal > 0 ? (disponibleConReserva / reservaBaseTotal) * 100 : 0;
 
   return (
     <div className="space-y-4">
@@ -75,13 +79,13 @@ export default function ConversionesUsdtTabView({
         <div className="bg-gradient-to-br from-[#6838a8] to-[#4c1d95] text-white rounded-2xl p-4 shadow-sm">
           <span className="text-[11px] text-purple-200 uppercase font-medium flex items-center gap-1.5">
             <Wallet className="w-3.5 h-3.5" />
-            Saldo Estimado Binance
+            Saldo Binance • Total Reserva
           </span>
           <div className="text-xl font-bold font-mono mt-1">
             {formatUsdt(saldoActualUsdt)}
           </div>
-          <p className="text-[11px] text-purple-200/90 mt-0.5">
-            Reserva + Compras − Ventas
+          <p className="text-[11px] text-purple-200/95 font-mono mt-0.5">
+            Con divisas: ${disponibleConReserva.toFixed(2)} ({pctReservaDisp.toFixed(2)}%)
           </p>
         </div>
       </div>
