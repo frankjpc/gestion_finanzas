@@ -71,3 +71,22 @@ export interface FinancialDataset {
     ventasUsdt: OperacionUsdt[];
   };
 }
+
+export type PeriodoCicloId = 'ene-abr' | 'abr-jul' | 'sep-dic';
+
+export interface PeriodoFinanciero {
+  id: string;
+  ciclo: PeriodoCicloId;
+  etiqueta: string;
+  anio: number;
+  estado: 'activo' | 'finalizado';
+  createdAt: string;
+  finalizadoAt?: string | null;
+  finalizadoPor?: string | null;
+  dataset: FinancialDataset;
+}
+
+export interface FinancialWorkspaceState {
+  activePeriodId: string;
+  periodos: PeriodoFinanciero[];
+}

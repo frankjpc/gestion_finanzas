@@ -2,10 +2,12 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowUpRight,
+  CalendarRange,
   Coins,
-  Download,
-  FileSpreadsheet,
+  Flag,
+  History,
   LayoutGrid,
   LogOut,
   PieChart,
@@ -16,7 +18,7 @@ import {
   Wallet,
   Wifi,
 } from 'lucide-react';
-import { FinancialDataset, PagoTesoreria } from '@/lib/types';
+import { FinancialWorkspaceState, PagoTesoreria } from '@/lib/types';
 import {
   buildTesoreriaCsv,
   computeFinancialSummary,
@@ -29,22 +31,28 @@ import MonthlyFinanceChart from './finanzas/MonthlyFinanceChart';
 import TesoreriaTableCard from './finanzas/TesoreriaTableCard';
 import PresupuestoTabView from './finanzas/PresupuestoTabView';
 import ConversionesUsdtTabView from './finanzas/ConversionesUsdtTabView';
+import HistorialTabView from './finanzas/HistorialTabView';
 import ExcelUploadModal from './finanzas/ExcelUploadModal';
+import FinalizePeriodModal from './finanzas/FinalizePeriodModal';
 
 interface InnovartDashboardProps {
-  initialDataset: FinancialDataset;
+  initialWorkspace: FinancialWorkspaceState;
   adminNombre?: string;
 }
 
-type DashboardTab = 'resumen' | 'tesoreria' | 'presupuesto' | 'usdt';
+type DashboardTab = 'resumen' | 'tesoreria' | 'presupuesto' | 'usdt' | 'historial';
 
 export default function InnovartDashboard({
-  initialDataset,
+  initialWorkspace,
   adminNombre = 'Admin INNOVART',
 }: InnovartDashboardProps) {
   const [activeTab, setActiveTab] = useState<DashboardTab>('resumen');
-  const [dataset, setDataset] = useState<FinancialDataset>(initialDataset);
+  const [workspace, setWorkspace] = useState<FinancialWorkspaceState>(initialWorkspace);
+  const [viewingPeriodId, setViewingPeriodId] = useState<string>(
+    initialWorkspace.activePeriodId
+  );
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [finalizeModalOpen, setFinalizeModalOpen] = useState(false);
 
   // Limpiar cualquier rastro sensible heredado en localStorage del navegador
   useEffect(() => {
@@ -56,8 +64,31 @@ export default function InnovartDashboard({
     }
   }, []);
 
-  const handleDatasetUpdated = (next: FinancialDataset) => {
-    setDataset(next);
+  const activePeriod = useMemo(
+    () =>
+      workspace.periodos.find((p) => p.id === workspace.activePeriodId) ||
+      workspace.periodos[0],
+    [workspace]
+  );
+
+  const viewingPeriod = useMemo(
+    () =>
+      workspace.periodos.find((p) => p.id === viewingPeriodId) || activePeriod,
+    [workspace, viewingPeriodId, activePeriod]
+  );
+
+  const isViewingArchived = viewingPeriod.id !== activePeriod.id;
+  const archivedCount = Math.max(0, workspace.periodos.length - 1);
+  const dataset = viewingPeriod.dataset;
+
+  const handleWorkspaceUpdated = (next: FinancialWorkspaceState) => {
+    setWorkspace(next);
+    setViewingPeriodId(next.activePeriodId);
+  };
+
+  const handleInspectPeriod = (periodId: string) => {
+    setViewingPeriodId(periodId);
+    setActiveTab('resumen');
   };
 
   const summary = useMemo(() => computeFinancialSummary(dataset), [dataset]);
@@ -89,7 +120,7 @@ export default function InnovartDashboard({
     return { line, area };
   }, [dataset.tesoreria]);
 
-  // Top 3 categorías de gasto para el panel derecho en Resumen
+  // Top 4 categorías de gasto para el panel derecho en Resumen
   const topExpenseCategories = useMemo(() => {
     const map = new Map<string, number>();
     for (const g of dataset.gastos) {
@@ -118,7 +149,7 @@ export default function InnovartDashboard({
     link.href = url;
     link.setAttribute(
       'download',
-      `innovart-tesoreria-${new Date().toISOString().slice(0, 10)}.csv`
+      `innovart-tesoreria-${viewingPeriod.ciclo}-${viewingPeriod.anio}.csv`
     );
     document.body.appendChild(link);
     link.click();
@@ -126,23 +157,34 @@ export default function InnovartDashboard({
     URL.revokeObjectURL(url);
   };
 
-  const navItems: { id: DashboardTab; label: string; icon: React.ReactNode }[] = [
+  const navItems: {
+    id: DashboardTab;
+    label: string;
+    icon: React.ReactNode;
+    badge?: number;
+  }[] = [
     { id: 'resumen', label: 'Resumen', icon: <LayoutGrid className="w-4 h-4" /> },
     { id: 'tesoreria', label: 'Tesorería', icon: <Users className="w-4 h-4" /> },
     { id: 'presupuesto', label: 'Presupuesto', icon: <PieChart className="w-4 h-4" /> },
     { id: 'usdt', label: 'Cambio USDT', icon: <Coins className="w-4 h-4" /> },
+    {
+      id: 'historial',
+      label: 'Historial',
+      icon: <History className="w-4 h-4" />,
+      badge: archivedCount > 0 ? archivedCount : undefined,
+    },
   ];
 
   return (
     <div className="min-h-screen bg-[#f2f4f6] text-zinc-900 font-sans antialiased p-2 sm:p-4 lg:p-6">
       <div className="max-w-[1280px] mx-auto bg-[#fafafa] rounded-[24px] sm:rounded-[32px] border border-zinc-200/80 shadow-[0_12px_40px_-16px_rgba(0,0,0,0.08)] p-3.5 sm:p-6 space-y-5">
         {/* ===================================================================
-            BARRA SUPERIOR (TOP PILL NAV)
+            MENÚ ÚNICO SUPERIOR (TOP PILL NAV)
             =================================================================== */}
         <header className="bg-white rounded-full px-3 sm:px-5 py-2 border border-zinc-200/70 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.03)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 pl-1">
             <img
-              src="/image.png"
+              src="/Innovart-logo.jpg"
               alt="INNOVART"
               className="w-8 h-8 rounded-lg object-cover shadow-xs shrink-0 border border-purple-200/50"
             />
@@ -165,18 +207,24 @@ export default function InnovartDashboard({
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${isActive
-                    ? 'bg-white text-zinc-900 shadow-2xs font-semibold'
-                    : 'text-zinc-500 hover:text-zinc-900'
-                    }`}
+                  className={`px-3.5 lg:px-4 py-1.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${
+                    isActive
+                      ? 'bg-white text-zinc-900 shadow-2xs font-semibold'
+                      : 'text-zinc-500 hover:text-zinc-900'
+                  }`}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {item.badge !== undefined && (
+                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">
+                      {item.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}
           </nav>
 
-          {/* Acciones derechas */}
+          {/* Acciones únicas derechas (sin duplicados) */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
@@ -186,15 +234,6 @@ export default function InnovartDashboard({
             >
               <UploadCloud className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Cargar Excel</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleExportCsv()}
-              title="Descargar Tesorería CSV"
-              className="w-9 h-9 rounded-full bg-zinc-100/80 hover:bg-zinc-200/70 text-zinc-600 flex items-center justify-center transition cursor-pointer"
-            >
-              <Download className="w-4 h-4" />
             </button>
 
             <form action={logoutAdminAction}>
@@ -219,10 +258,11 @@ export default function InnovartDashboard({
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex-1 py-1.5 px-3 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer ${isActive
-                  ? 'bg-[#6838a8] text-white shadow-2xs font-semibold'
-                  : 'text-zinc-500 hover:text-zinc-900'
-                  }`}
+                className={`flex-1 py-1.5 px-3 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
+                  isActive
+                    ? 'bg-[#6838a8] text-white shadow-2xs font-semibold'
+                    : 'text-zinc-500 hover:text-zinc-900'
+                }`}
               >
                 {item.icon}
                 <span>{item.label}</span>
@@ -231,352 +271,312 @@ export default function InnovartDashboard({
           })}
         </nav>
 
-        {/* ===================================================================
-            CUERPO PRINCIPAL: RAIL IZQUIERDO + CONTENIDO
-            =================================================================== */}
-        <div className="flex gap-5 items-stretch">
-          {/* Rail flotante izquierdo */}
-          <aside className="hidden lg:flex flex-col justify-between items-center w-13 shrink-0 py-1 gap-4">
-            <div className="bg-white border border-zinc-200/70 rounded-full p-1.5 shadow-2xs flex flex-col gap-1.5">
-              {navItems.map((item) => {
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    title={item.label}
-                    className={`w-9 h-9 rounded-full flex items-center justify-center transition cursor-pointer ${isActive
-                      ? 'bg-[#6838a8] text-white shadow-sm'
-                      : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900'
-                      }`}
-                  >
-                    {item.icon}
-                  </button>
-                );
-              })}
+        {/* Banner informativo cuando se está inspeccionando un período finalizado */}
+        {isViewingArchived && activeTab !== 'historial' && (
+          <div className="bg-purple-50 border border-purple-200/90 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-purple-950">
+            <div className="flex items-center gap-2">
+              <History className="w-4 h-4 text-purple-700 shrink-0" />
+              <span>
+                Visualizando período archivado:{' '}
+                <strong>{viewingPeriod.etiqueta}</strong> (solo consulta).
+              </span>
             </div>
-
-            <div className="bg-white border border-zinc-200/70 rounded-full p-1.5 shadow-2xs flex flex-col gap-1.5">
-              <button
-                type="button"
-                onClick={() => setUploadModalOpen(true)}
-                title="Cargar o actualizar archivo Excel"
-                className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-500 hover:bg-purple-50 hover:text-purple-700 transition cursor-pointer"
-              >
-                <FileSpreadsheet className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleExportCsv()}
-                title="Exportar Tesorería CSV"
-                className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form
-              action={logoutAdminAction}
-              className="bg-white border border-zinc-200/70 rounded-full p-1.5 shadow-2xs flex flex-col gap-1.5"
+            <button
+              type="button"
+              onClick={() => setViewingPeriodId(activePeriod.id)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#6838a8] hover:bg-[#582d90] text-white font-semibold text-[11px] transition cursor-pointer"
             >
-              <button
-                type="submit"
-                title="Cerrar sesión"
-                className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-500 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </form>
-          </aside>
+              <ArrowLeft className="w-3 h-3" />
+              <span>Volver a {activePeriod.etiqueta}</span>
+            </button>
+          </div>
+        )}
 
-          {/* Área de Contenido */}
-          <div className="flex-1 min-w-0 space-y-5">
-            {/* Encabezado de bienvenida + fuente de Excel activa */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h1 className="text-2xl sm:text-[28px] font-semibold text-zinc-900 tracking-tight leading-tight">
-                  Bienvenido,{' '}
-                  <span className="text-zinc-400 font-normal">{adminNombre}</span>
-                </h1>
-                <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-zinc-500">
-                  <span className="inline-flex items-center gap-1.5">
-                    <FileSpreadsheet className="w-3.5 h-3.5 text-purple-600" />
-
-                  </span>
-                  <span className="text-zinc-300">•</span>
-                  <span>
-                    {summary.personasUnicasCount} personas • {summary.pagosTesoreriaCount}{' '}
-                    pagos
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="h-9 px-3.5 rounded-full bg-white border border-zinc-200/90 text-xs font-medium text-zinc-700 inline-flex items-center gap-1.5 shadow-2xs font-mono">
-                  <ShieldCheck className="w-3.5 h-3.5 text-purple-700" />
-                  <span>Últ. BCV: Bs. {summary.ultimaTasaBcv.toFixed(2)}</span>
+        {/* ===================================================================
+            CONTENIDO PRINCIPAL (ANCHO COMPLETO SIN MENÚ LATERAL)
+            =================================================================== */}
+        <div className="space-y-5">
+          {/* Encabezado de bienvenida + período activo */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl sm:text-[28px] font-semibold text-zinc-900 tracking-tight leading-tight">
+                Bienvenido,{' '}
+                <span className="text-zinc-400 font-normal">{adminNombre}</span>
+              </h1>
+              <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-zinc-500">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-50 border border-purple-200/70 text-purple-800 font-semibold">
+                  <CalendarRange className="w-3.5 h-3.5 text-purple-700" />
+                  <span>{viewingPeriod.etiqueta}</span>
                 </span>
+                <span className="text-zinc-300">•</span>
+                <span>
+                  {summary.personasUnicasCount} personas • {summary.pagosTesoreriaCount}{' '}
+                  pagos
+                </span>
+              </div>
+            </div>
 
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="h-9 px-3.5 rounded-full bg-white border border-zinc-200/90 text-xs font-medium text-zinc-700 inline-flex items-center gap-1.5 shadow-2xs font-mono">
+                <ShieldCheck className="w-3.5 h-3.5 text-purple-700" />
+                <span>Últ. BCV: Bs. {summary.ultimaTasaBcv.toFixed(2)}</span>
+              </span>
+
+              {!isViewingArchived && (
                 <button
                   type="button"
-                  onClick={() => setUploadModalOpen(true)}
-                  className="h-9 px-4 rounded-full bg-white hover:bg-zinc-50 border border-zinc-200/90 text-xs font-semibold text-zinc-900 inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                  onClick={() => setFinalizeModalOpen(true)}
+                  className="h-9 px-4 rounded-full bg-white hover:bg-purple-50 border border-purple-200/90 text-xs font-semibold text-purple-800 inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
                 >
-                  <UploadCloud className="w-3.5 h-3.5 text-purple-700" />
-                  <span>Subir otro Excel</span>
+                  <Flag className="w-3.5 h-3.5 text-purple-700" />
+                  <span>Finalizar período</span>
                 </button>
-              </div>
+              )}
             </div>
+          </div>
 
-            {/* ===============================================================
-                PESTAÑA 1: RESUMEN GENERAL (BENTO GRID)
-                =============================================================== */}
-            {activeTab === 'resumen' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                {/* Columna Izquierda + Centro (8 cols) */}
-                <div className="lg:col-span-8 space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                    {/* Sub-columna Izquierda: Tarjeta Púrpura Ingresos + Tarjeta Gastos */}
-                    <div className="md:col-span-5 flex flex-col gap-4">
-                      {/* 1. TARJETA PÚRPURA PRINCIPAL: INGRESOS TRIMESTRALES */}
-                      <div className="bg-white rounded-[24px] p-4 border border-zinc-200/70 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)] space-y-3">
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <h2 className="text-sm font-semibold text-zinc-900 tracking-tight">
-                              Ingresos Trimestrales
-                            </h2>
-                            <p className="text-[11px] text-zinc-400">
-                              Octubre – Diciembre ({dataset.ingresos.length} registros)
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setActiveTab('tesoreria')}
-                            title="Ir a Tesorería"
-                            className="w-8 h-8 rounded-full border border-zinc-200/80 hover:bg-zinc-50 text-zinc-600 flex items-center justify-center transition cursor-pointer"
-                          >
-                            <ArrowUpRight className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-
-                        <div className="bg-gradient-to-br from-[#7e22ce] via-[#6838a8] to-[#4c1d95] text-white rounded-2xl p-4 relative overflow-hidden shadow-[0_8px_20px_-6px_rgba(104,56,168,0.45)]">
-                          <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10 pointer-events-none" />
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold tracking-wider uppercase text-purple-100">
-                              RECAUDACIÓN BCV
-                            </span>
-                            <Wifi className="w-4 h-4 text-purple-100 rotate-90" />
-                          </div>
-
-                          <div className="mt-3.5">
-                            <span className="text-[11px] text-purple-100/80 block">
-                              Total Equivalente en Dólares
-                            </span>
-                            <div className="text-2xl sm:text-[28px] font-bold font-mono tracking-tight leading-tight mt-0.5">
-                              {formatUsd(summary.totalIngresosUsd)}
-                            </div>
-                            <span className="text-xs font-mono text-purple-100/90 block mt-0.5">
-                              {formatBs(summary.totalIngresosBs)}
-                            </span>
-                          </div>
-
-                          <div className="mt-3.5 pt-2 border-t border-white/15 flex items-center justify-between text-[11px] text-purple-100/90 font-mono">
-                            <span>Tesorería: {formatUsd(summary.totalTesoreriaUsd)}</span>
-                            <span>{summary.personasUnicasCount} personas</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* 2. TARJETA GASTOS TRIMESTRALES & SALDO */}
-                      <div className="bg-white rounded-[22px] p-4 border border-zinc-200/70 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)] space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <span className="text-xs text-zinc-500 flex items-center gap-1">
-                              <TrendingDown className="w-3.5 h-3.5 text-rose-500" />
-                              Gastos Trimestrales ({dataset.gastos.length})
-                            </span>
-                            <div className="text-xl sm:text-2xl font-bold text-zinc-900 font-mono tracking-tight mt-0.5">
-                              {formatUsd(summary.totalGastosUsd)}
-                            </div>
-                            <p className="text-[11px] text-zinc-400 font-mono">
-                              {formatBs(summary.totalGastosBs)}
-                            </p>
-                          </div>
-
-                          <div className="text-right shrink-0">
-                            <span
-                              className={`inline-block text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full border ${summary.saldoTrimestralUsd >= 0
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : 'bg-amber-50 text-amber-800 border-amber-200'
-                                }`}
-                            >
-                              Saldo: {formatUsd(summary.saldoTrimestralUsd)}
-                            </span>
-                            <span className="block text-[10px] text-zinc-400 font-mono mt-1">
-                              {summary.porcentajeGastado.toFixed(2)}% ejecutado
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Sub-columna Derecha: Gráfico Mensual / Fechas */}
-                    <div className="md:col-span-7">
-                      <MonthlyFinanceChart
-                        historicoMensual={dataset.historicoMensual}
-                        tesoreria={dataset.tesoreria}
-                        onInspectPresupuesto={() => setActiveTab('presupuesto')}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Tabla Inferior: Padrón de Personas que Pagaron */}
-                  <TesoreriaTableCard
-                    pagos={dataset.tesoreria}
-                    scrollMaxHeightClass="max-h-[320px]"
-                    onExpandAll={() => setActiveTab('tesoreria')}
-                    onExportCsv={handleExportCsv}
-                  />
-                </div>
-
-                {/* Columna Derecha (4 cols): Posición USDT/Reserva + Rubros de Gasto */}
-                <div className="lg:col-span-4 space-y-4">
-                  {/* 3. POSICIÓN CAMBIARIA USDT & RESERVA */}
-                  <div className="bg-white rounded-[24px] p-5 border border-zinc-200/70 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)] flex flex-col justify-between space-y-4">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h2 className="text-sm font-semibold text-zinc-900 tracking-tight">
-                          Liquidez USDT & Reserva
-                        </h2>
-                        <p className="text-[11px] text-zinc-400">
-                          Balance neto en Binance + Fondo anterior
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('usdt')}
-                        title="Ver conversiones USDT"
-                        className="w-8 h-8 rounded-full border border-zinc-200/80 hover:bg-zinc-50 text-zinc-600 flex items-center justify-center transition cursor-pointer"
-                      >
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    <div className="text-center pt-1">
-                      <span className="text-[11px] text-zinc-400 block">
-                        USDT Estimados Disponibles
-                      </span>
-                      <div className="text-3xl sm:text-4xl font-bold text-zinc-900 font-mono tracking-tight mt-0.5">
-                        {summary.usdtDisponibleActual.toFixed(2)}{' '}
-                        <span className="text-base font-semibold text-purple-700">
-                          USDT
-                        </span>
-                      </div>
-                      <span className="inline-block mt-1.5 text-[11px] font-medium text-purple-700 bg-purple-50 border border-purple-200/60 px-2.5 py-0.5 rounded-full font-mono">
-                        +${dataset.fondoReserva.divisasUsd.toFixed(2)} Divisas • Reserva{' '}
-                        {formatBs(dataset.fondoReserva.bolivares)}
-                      </span>
-                    </div>
-
-                    {/* Sparkline de recaudación acumulada */}
-                    <div className="w-full h-16 overflow-hidden">
-                      <svg
-                        viewBox="0 0 280 70"
-                        preserveAspectRatio="none"
-                        className="w-full h-full"
-                      >
-                        <defs>
-                          <linearGradient
-                            id="innovartSparkFill"
-                            x1="0"
-                            y1="0"
-                            x2="0"
-                            y2="1"
-                          >
-                            <stop offset="0%" stopColor="#9333ea" stopOpacity="0.28" />
-                            <stop offset="100%" stopColor="#9333ea" stopOpacity="0.0" />
-                          </linearGradient>
-                        </defs>
-                        <path d={sparklinePath.area} fill="url(#innovartSparkFill)" />
-                        <path
-                          d={sparklinePath.line}
-                          fill="none"
-                          stroke="#7e22ce"
-                          strokeWidth="2.2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </div>
-
-                    {/* Sub-resumen de conversiones */}
-                    <div className="grid grid-cols-2 gap-2 bg-zinc-50 border border-zinc-200/60 rounded-2xl p-3 text-xs font-mono">
-                      <div>
-                        <span className="text-[10px] font-sans text-zinc-400 block">
-                          Comprados (Oct)
-                        </span>
-                        <span className="font-bold text-emerald-600">
-                          +{formatUsdt(summary.usdtComprados)}
-                        </span>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[10px] font-sans text-zinc-400 block">
-                          Liquidados (Nov)
-                        </span>
-                        <span className="font-bold text-purple-700">
-                          -{formatUsdt(summary.usdtVendidos)}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Botones duales */}
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('usdt')}
-                        className="h-10 rounded-full bg-[#6838a8] hover:bg-[#582d90] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer"
-                      >
-                        <Wallet className="w-3.5 h-3.5" />
-                        <span>Cambio USDT</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleExportCsv()}
-                        className="h-10 rounded-full bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 text-zinc-800 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
-                      >
-                        <Download className="w-3.5 h-3.5 text-zinc-500" />
-                        <span>Exportar CSV</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* 4. PRINCIPALES RUBROS DE GASTO */}
-                  <div className="bg-white rounded-[24px] p-5 border border-zinc-200/70 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)] space-y-4">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-full bg-zinc-100 border border-zinc-200/70 flex items-center justify-center text-zinc-700 shrink-0">
-                          <PieChart className="w-4 h-4" />
-                        </div>
+          {/* ===============================================================
+              PESTAÑA 1: RESUMEN GENERAL (BENTO GRID)
+              =============================================================== */}
+          {activeTab === 'resumen' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              {/* Columna Izquierda + Centro (8 cols) */}
+              <div className="lg:col-span-8 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                  {/* Sub-columna Izquierda: Tarjeta Púrpura Ingresos + Tarjeta Gastos */}
+                  <div className="md:col-span-5 flex flex-col gap-4">
+                    {/* 1. TARJETA PÚRPURA PRINCIPAL: INGRESOS TRIMESTRALES */}
+                    <div className="bg-white rounded-[24px] p-4 border border-zinc-200/70 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)] space-y-3">
+                      <div className="flex items-start justify-between">
                         <div>
-                          <h3 className="text-sm font-semibold text-zinc-900">
-                            Principales Gastos
-                          </h3>
+                          <h2 className="text-sm font-semibold text-zinc-900 tracking-tight">
+                            Ingresos del Período
+                          </h2>
                           <p className="text-[11px] text-zinc-400">
-                            Desglose de los {dataset.gastos.length} egresos del trimestre
+                            {viewingPeriod.etiqueta} ({dataset.ingresos.length} reg.)
                           </p>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('tesoreria')}
+                          title="Ir a Tesorería"
+                          className="w-8 h-8 rounded-full border border-zinc-200/80 hover:bg-zinc-50 text-zinc-600 flex items-center justify-center transition cursor-pointer"
+                        >
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('presupuesto')}
-                        className="text-[11px] font-semibold text-purple-700 hover:underline cursor-pointer"
-                      >
-                        Ver todos
-                      </button>
+                      <div className="bg-gradient-to-br from-[#7e22ce] via-[#6838a8] to-[#4c1d95] text-white rounded-2xl p-4 relative overflow-hidden shadow-[0_8px_20px_-6px_rgba(104,56,168,0.45)]">
+                        <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10 pointer-events-none" />
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold tracking-wider uppercase text-purple-100">
+                            RECAUDACIÓN BCV
+                          </span>
+                          <Wifi className="w-4 h-4 text-purple-100 rotate-90" />
+                        </div>
+
+                        <div className="mt-3.5">
+                          <span className="text-[11px] text-purple-100/80 block">
+                            Total Equivalente en Dólares
+                          </span>
+                          <div className="text-2xl sm:text-[28px] font-bold font-mono tracking-tight leading-tight mt-0.5">
+                            {formatUsd(summary.totalIngresosUsd)}
+                          </div>
+                          <span className="text-xs font-mono text-purple-100/90 block mt-0.5">
+                            {formatBs(summary.totalIngresosBs)}
+                          </span>
+                        </div>
+
+                        <div className="mt-3.5 pt-2 border-t border-white/15 flex items-center justify-between text-[11px] text-purple-100/90 font-mono">
+                          <span>Tesorería: {formatUsd(summary.totalTesoreriaUsd)}</span>
+                          <span>{summary.personasUnicasCount} personas</span>
+                        </div>
+                      </div>
                     </div>
 
+                    {/* 2. TARJETA GASTOS TRIMESTRALES & SALDO */}
+                    <div className="bg-white rounded-[22px] p-4 border border-zinc-200/70 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)] space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="text-xs text-zinc-500 flex items-center gap-1">
+                            <TrendingDown className="w-3.5 h-3.5 text-rose-500" />
+                            Gastos del Período ({dataset.gastos.length})
+                          </span>
+                          <div className="text-xl sm:text-2xl font-bold text-zinc-900 font-mono tracking-tight mt-0.5">
+                            {formatUsd(summary.totalGastosUsd)}
+                          </div>
+                          <p className="text-[11px] text-zinc-400 font-mono">
+                            {formatBs(summary.totalGastosBs)}
+                          </p>
+                        </div>
+
+                        <div className="text-right shrink-0">
+                          <span
+                            className={`inline-block text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full border ${
+                              summary.saldoTrimestralUsd >= 0
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-amber-50 text-amber-800 border-amber-200'
+                            }`}
+                          >
+                            Saldo: {formatUsd(summary.saldoTrimestralUsd)}
+                          </span>
+                          <span className="block text-[10px] text-zinc-400 font-mono mt-1">
+                            {summary.porcentajeGastado.toFixed(2)}% ejecutado
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Sub-columna Derecha: Gráfico Mensual / Fechas */}
+                  <div className="md:col-span-7">
+                    <MonthlyFinanceChart
+                      historicoMensual={dataset.historicoMensual}
+                      tesoreria={dataset.tesoreria}
+                      onInspectPresupuesto={() => setActiveTab('presupuesto')}
+                    />
+                  </div>
+                </div>
+
+                {/* Tabla Inferior: Padrón de Personas que Pagaron */}
+                <TesoreriaTableCard
+                  pagos={dataset.tesoreria}
+                  scrollMaxHeightClass="max-h-[320px]"
+                  onExpandAll={() => setActiveTab('tesoreria')}
+                  onExportCsv={handleExportCsv}
+                />
+              </div>
+
+              {/* Columna Derecha (4 cols): Posición USDT/Reserva + Rubros de Gasto */}
+              <div className="lg:col-span-4 space-y-4">
+                {/* 3. POSICIÓN CAMBIARIA USDT & RESERVA */}
+                <div className="bg-white rounded-[24px] p-5 border border-zinc-200/70 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)] flex flex-col justify-between space-y-4">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h2 className="text-sm font-semibold text-zinc-900 tracking-tight">
+                        Liquidez USDT & Reserva
+                      </h2>
+                      <p className="text-[11px] text-zinc-400">
+                        Balance neto en Binance + Fondo anterior
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('usdt')}
+                      title="Ver conversiones USDT"
+                      className="w-8 h-8 rounded-full border border-zinc-200/80 hover:bg-zinc-50 text-zinc-600 flex items-center justify-center transition cursor-pointer"
+                    >
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="text-center pt-1">
+                    <span className="text-[11px] text-zinc-400 block">
+                      USDT Estimados Disponibles
+                    </span>
+                    <div className="text-3xl sm:text-4xl font-bold text-zinc-900 font-mono tracking-tight mt-0.5">
+                      {summary.usdtDisponibleActual.toFixed(2)}{' '}
+                      <span className="text-base font-semibold text-purple-700">
+                        USDT
+                      </span>
+                    </div>
+                    <span className="inline-block mt-1.5 text-[11px] font-medium text-purple-700 bg-purple-50 border border-purple-200/60 px-2.5 py-0.5 rounded-full font-mono">
+                      +${dataset.fondoReserva.divisasUsd.toFixed(2)} Divisas • Reserva{' '}
+                      {formatBs(dataset.fondoReserva.bolivares)}
+                    </span>
+                  </div>
+
+                  {/* Sparkline de recaudación acumulada */}
+                  <div className="w-full h-16 overflow-hidden">
+                    <svg
+                      viewBox="0 0 280 70"
+                      preserveAspectRatio="none"
+                      className="w-full h-full"
+                    >
+                      <defs>
+                        <linearGradient
+                          id="innovartSparkFill"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop offset="0%" stopColor="#9333ea" stopOpacity="0.28" />
+                          <stop offset="100%" stopColor="#9333ea" stopOpacity="0.0" />
+                        </linearGradient>
+                      </defs>
+                      <path d={sparklinePath.area} fill="url(#innovartSparkFill)" />
+                      <path
+                        d={sparklinePath.line}
+                        fill="none"
+                        stroke="#7e22ce"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </div>
+
+                  {/* Sub-resumen de conversiones */}
+                  <div className="grid grid-cols-2 gap-2 bg-zinc-50 border border-zinc-200/60 rounded-2xl p-3 text-xs font-mono">
+                    <div>
+                      <span className="text-[10px] font-sans text-zinc-400 block">
+                        Comprados
+                      </span>
+                      <span className="font-bold text-emerald-600">
+                        +{formatUsdt(summary.usdtComprados)}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] font-sans text-zinc-400 block">
+                        Liquidados
+                      </span>
+                      <span className="font-bold text-purple-700">
+                        -{formatUsdt(summary.usdtVendidos)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('usdt')}
+                    className="w-full h-10 rounded-full bg-[#6838a8] hover:bg-[#582d90] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer"
+                  >
+                    <Wallet className="w-3.5 h-3.5" />
+                    <span>Ver detalle de Cambio USDT</span>
+                  </button>
+                </div>
+
+                {/* 4. PRINCIPALES RUBROS DE GASTO */}
+                <div className="bg-white rounded-[24px] p-5 border border-zinc-200/70 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)] space-y-4">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-full bg-zinc-100 border border-zinc-200/70 flex items-center justify-center text-zinc-700 shrink-0">
+                        <PieChart className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-semibold text-zinc-900">
+                          Principales Gastos
+                        </h3>
+                        <p className="text-[11px] text-zinc-400">
+                          Desglose de los {dataset.gastos.length} egresos del período
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('presupuesto')}
+                      className="text-[11px] font-semibold text-purple-700 hover:underline cursor-pointer"
+                    >
+                      Ver todos
+                    </button>
+                  </div>
+
+                  {topExpenseCategories.length === 0 ? (
+                    <div className="bg-zinc-50/90 border border-dashed border-zinc-200 rounded-2xl p-4 text-center text-xs text-zinc-400">
+                      Sin gastos registrados en este período aún.
+                    </div>
+                  ) : (
                     <div className="bg-zinc-50/90 border border-zinc-200/60 rounded-2xl p-3.5 space-y-3">
                       {topExpenseCategories.map((cat) => (
                         <div key={cat.nombre} className="space-y-1">
@@ -597,83 +597,103 @@ export default function InnovartDashboard({
                         </div>
                       ))}
                     </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ===============================================================
+              PESTAÑA 2: TESORERÍA COMPLETA (PERSONAS Y FECHAS)
+              =============================================================== */}
+          {activeTab === 'tesoreria' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-white rounded-2xl p-4 border border-zinc-200/70">
+                  <span className="text-[11px] text-zinc-400 uppercase font-medium">
+                    Total Recaudado en Tesorería (Bs.)
+                  </span>
+                  <div className="text-xl font-bold text-purple-700 font-mono mt-1">
+                    {formatBs(summary.totalTesoreriaBs)}
+                  </div>
+                </div>
+                <div className="bg-white rounded-2xl p-4 border border-zinc-200/70">
+                  <span className="text-[11px] text-zinc-400 uppercase font-medium">
+                    Equivalencia Total ($ BCV)
+                  </span>
+                  <div className="text-xl font-bold text-zinc-900 font-mono mt-1">
+                    {formatUsd(summary.totalTesoreriaUsd)}
+                  </div>
+                </div>
+                <div className="bg-white rounded-2xl p-4 border border-zinc-200/70">
+                  <span className="text-[11px] text-zinc-400 uppercase font-medium">
+                    Personas / Pagos Registrados
+                  </span>
+                  <div className="text-xl font-bold text-zinc-900 font-mono mt-1">
+                    {summary.personasUnicasCount} personas • {summary.pagosTesoreriaCount}{' '}
+                    pagos
                   </div>
                 </div>
               </div>
-            )}
 
-            {/* ===============================================================
-                PESTAÑA 2: TESORERÍA COMPLETA (PERSONAS Y FECHAS)
-                =============================================================== */}
-            {activeTab === 'tesoreria' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="bg-white rounded-2xl p-4 border border-zinc-200/70">
-                    <span className="text-[11px] text-zinc-400 uppercase font-medium">
-                      Total Recaudado en Tesorería (Bs.)
-                    </span>
-                    <div className="text-xl font-bold text-purple-700 font-mono mt-1">
-                      {formatBs(summary.totalTesoreriaBs)}
-                    </div>
-                  </div>
-                  <div className="bg-white rounded-2xl p-4 border border-zinc-200/70">
-                    <span className="text-[11px] text-zinc-400 uppercase font-medium">
-                      Equivalencia Total ($ BCV)
-                    </span>
-                    <div className="text-xl font-bold text-zinc-900 font-mono mt-1">
-                      {formatUsd(summary.totalTesoreriaUsd)}
-                    </div>
-                  </div>
-                  <div className="bg-white rounded-2xl p-4 border border-zinc-200/70">
-                    <span className="text-[11px] text-zinc-400 uppercase font-medium">
-                      Personas / Pagos Registrados
-                    </span>
-                    <div className="text-xl font-bold text-zinc-900 font-mono mt-1">
-                      {summary.personasUnicasCount} personas • {summary.pagosTesoreriaCount}{' '}
-                      pagos
-                    </div>
-                  </div>
-                </div>
-
-                <TesoreriaTableCard
-                  pagos={dataset.tesoreria}
-                  scrollMaxHeightClass="max-h-[560px]"
-                  onExportCsv={handleExportCsv}
-                />
-              </div>
-            )}
-
-            {/* ===============================================================
-                PESTAÑA 3: PRESUPUESTO TRIMESTRAL (INGRESOS Y GASTOS)
-                =============================================================== */}
-            {activeTab === 'presupuesto' && (
-              <PresupuestoTabView
-                ingresos={dataset.ingresos}
-                gastos={dataset.gastos}
+              <TesoreriaTableCard
+                pagos={dataset.tesoreria}
+                scrollMaxHeightClass="max-h-[560px]"
+                onExportCsv={handleExportCsv}
               />
-            )}
+            </div>
+          )}
 
-            {/* ===============================================================
-                PESTAÑA 4: CONVERSIÓN DE BS. A USDT
-                =============================================================== */}
-            {activeTab === 'usdt' && (
-              <ConversionesUsdtTabView
-                fondoReserva={dataset.fondoReserva}
-                comprasUsdt={dataset.conversiones.comprasUsdt}
-                ventasUsdt={dataset.conversiones.ventasUsdt}
-              />
-            )}
-          </div>
+          {/* ===============================================================
+              PESTAÑA 3: PRESUPUESTO TRIMESTRAL (INGRESOS Y GASTOS)
+              =============================================================== */}
+          {activeTab === 'presupuesto' && (
+            <PresupuestoTabView
+              ingresos={dataset.ingresos}
+              gastos={dataset.gastos}
+            />
+          )}
+
+          {/* ===============================================================
+              PESTAÑA 4: CONVERSIÓN DE BS. A USDT
+              =============================================================== */}
+          {activeTab === 'usdt' && (
+            <ConversionesUsdtTabView
+              fondoReserva={dataset.fondoReserva}
+              comprasUsdt={dataset.conversiones.comprasUsdt}
+              ventasUsdt={dataset.conversiones.ventasUsdt}
+            />
+          )}
+
+          {/* ===============================================================
+              PESTAÑA 5: HISTORIAL DE PERÍODOS TRIMESTRALES
+              =============================================================== */}
+          {activeTab === 'historial' && (
+            <HistorialTabView
+              workspace={workspace}
+              viewingPeriodId={viewingPeriod.id}
+              onInspectPeriod={handleInspectPeriod}
+              onOpenFinalizeModal={() => setFinalizeModalOpen(true)}
+              onWorkspaceUpdated={handleWorkspaceUpdated}
+            />
+          )}
         </div>
       </div>
 
       {/* Modal de carga / actualización de archivo Excel */}
       <ExcelUploadModal
         open={uploadModalOpen}
-        isDefaultSeed={dataset.metadata.isDefaultSeed}
-        currentFileName={dataset.metadata.sourceFileName}
+        activePeriod={activePeriod}
         onClose={() => setUploadModalOpen(false)}
-        onDatasetUpdated={handleDatasetUpdated}
+        onWorkspaceUpdated={handleWorkspaceUpdated}
+      />
+
+      {/* Modal para dar por finalizado el período actual */}
+      <FinalizePeriodModal
+        open={finalizeModalOpen}
+        activePeriod={activePeriod}
+        onClose={() => setFinalizeModalOpen(false)}
+        onFinalized={handleWorkspaceUpdated}
       />
     </div>
   );

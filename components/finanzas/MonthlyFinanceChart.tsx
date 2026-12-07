@@ -17,6 +17,8 @@ export default function MonthlyFinanceChart({
   onInspectPresupuesto,
 }: MonthlyFinanceChartProps) {
   const [chartMode, setChartMode] = useState<'mensual' | 'fechas'>('mensual');
+  const [activeMonthKey, setActiveMonthKey] = useState<string | null>(null);
+  const [activeDateKey, setActiveDateKey] = useState<string | null>(null);
 
   const maxMonthlyVal = useMemo(() => {
     const vals = historicoMensual.flatMap((m) => [m.ingresosUsd, m.gastosUsd]);
@@ -48,8 +50,21 @@ export default function MonthlyFinanceChart({
     [pagosPorFecha]
   );
 
+  const activeMonthData = useMemo(
+    () => historicoMensual.find((m) => m.mes === activeMonthKey) || null,
+    [historicoMensual, activeMonthKey]
+  );
+
+  const activeDateData = useMemo(
+    () => pagosPorFecha.find((d) => d.fecha === activeDateKey) || null,
+    [pagosPorFecha, activeDateKey]
+  );
+
+  const scrollbarClasses =
+    '[&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:bg-zinc-100 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-300 hover:[&::-webkit-scrollbar-thumb]:bg-purple-400';
+
   return (
-    <div className="bg-white rounded-[24px] p-5 border border-zinc-200/70 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)] h-full flex flex-col justify-between space-y-4">
+    <div className="bg-white rounded-[24px] p-5 border border-zinc-200/70 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)] h-full flex flex-col justify-between space-y-3">
       {/* Cabecera */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
@@ -69,7 +84,10 @@ export default function MonthlyFinanceChart({
           <div className="inline-flex items-center bg-zinc-100 p-0.5 rounded-full border border-zinc-200/60">
             <button
               type="button"
-              onClick={() => setChartMode('mensual')}
+              onClick={() => {
+                setChartMode('mensual');
+                setActiveDateKey(null);
+              }}
               className={`px-2.5 py-1 rounded-full text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer ${
                 chartMode === 'mensual'
                   ? 'bg-white text-zinc-900 shadow-2xs font-semibold'
@@ -81,7 +99,10 @@ export default function MonthlyFinanceChart({
             </button>
             <button
               type="button"
-              onClick={() => setChartMode('fechas')}
+              onClick={() => {
+                setChartMode('fechas');
+                setActiveMonthKey(null);
+              }}
               className={`px-2.5 py-1 rounded-full text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer ${
                 chartMode === 'fechas'
                   ? 'bg-white text-zinc-900 shadow-2xs font-semibold'
@@ -106,30 +127,62 @@ export default function MonthlyFinanceChart({
         </div>
       </div>
 
-      {/* Leyenda */}
-      {chartMode === 'mensual' ? (
-        <div className="flex items-center gap-4 text-[11px] text-zinc-500">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#6838a8]" />
-            Ingresos ($)
+      {/* Leyenda + Visor de detalle en vivo (nunca se recorta al pasar el cursor) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 min-h-[28px]">
+        {chartMode === 'mensual' ? (
+          <div className="flex items-center gap-4 text-[11px] text-zinc-500">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#6838a8]" />
+              Ingresos ($)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
+              Gastos ($)
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-4 text-[11px] text-zinc-500">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#7c3aed]" />
+              Personas que pagaron ese día
+            </span>
+          </div>
+        )}
+
+        {/* Pill de datos activos al pasar el cursor sobre cualquier barra */}
+        {chartMode === 'mensual' && activeMonthData ? (
+          <div className="inline-flex items-center gap-2 bg-zinc-900 text-white text-[11px] font-mono rounded-full px-3 py-1 shadow-xs">
+            <span className="font-sans font-semibold text-purple-300">
+              {activeMonthData.mes}
+            </span>
+            <span>Ing: {formatUsd(activeMonthData.ingresosUsd)}</span>
+            <span className="text-zinc-500">•</span>
+            <span>Gas: {formatUsd(activeMonthData.gastosUsd)}</span>
+          </div>
+        ) : chartMode === 'fechas' && activeDateData ? (
+          <div className="inline-flex items-center gap-2 bg-zinc-900 text-white text-[11px] font-mono rounded-full px-3 py-1 shadow-xs">
+            <span className="font-sans font-semibold text-purple-300">
+              {formatShortDate(activeDateData.fecha)}
+            </span>
+            <span>
+              {activeDateData.count} {activeDateData.count === 1 ? 'pago' : 'pagos'}
+            </span>
+            <span className="text-zinc-500">•</span>
+            <span>{formatUsd(activeDateData.totalUsd)}</span>
+          </div>
+        ) : (
+          <span className="text-[11px] text-zinc-400">
+            Pasa el cursor sobre una barra para ver el detalle
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
-            Gastos ($)
-          </span>
-        </div>
-      ) : (
-        <div className="flex items-center gap-4 text-[11px] text-zinc-500">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#7c3aed]" />
-            Personas que pagaron ese día
-          </span>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Área de Barras */}
       {chartMode === 'mensual' ? (
-        <div className="h-[185px] flex items-end justify-between gap-2 pt-4 pb-1 px-1">
+        <div
+          className="h-[190px] flex items-end justify-between gap-2 pt-2 pb-1 px-1"
+          onMouseLeave={() => setActiveMonthKey(null)}
+        >
           {historicoMensual.map((item) => {
             const ingPct = Math.max(
               item.ingresosUsd > 0 ? 8 : 2,
@@ -139,37 +192,46 @@ export default function MonthlyFinanceChart({
               item.gastosUsd > 0 ? 8 : 2,
               Math.round((item.gastosUsd / maxMonthlyVal) * 100)
             );
+            const isHovered = activeMonthKey === item.mes;
 
             return (
               <div
                 key={item.mes}
-                className="flex-1 flex flex-col items-center h-full justify-end group relative"
+                onMouseEnter={() => setActiveMonthKey(item.mes)}
+                onClick={() =>
+                  setActiveMonthKey(isHovered ? null : item.mes)
+                }
+                className={`flex-1 flex flex-col items-center h-full justify-end rounded-xl py-1 transition cursor-pointer ${
+                  isHovered ? 'bg-purple-50/70' : 'hover:bg-zinc-50/80'
+                }`}
               >
-                {/* Tooltip flotante */}
-                <div className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute -top-11 left-1/2 -translate-x-1/2 z-20 bg-zinc-900 text-white text-[10px] font-mono rounded-lg px-2 py-1 whitespace-nowrap shadow-md">
-                  <div>Ing: {formatUsd(item.ingresosUsd)}</div>
-                  <div>Gas: {formatUsd(item.gastosUsd)}</div>
-                </div>
-
                 <div className="w-full flex items-end justify-center gap-1 h-[145px]">
                   <div
                     style={{ height: `${ingPct}%` }}
-                    className={`w-2.5 sm:w-3.5 rounded-t-full transition-all duration-300 ${
+                    className={`w-2.5 sm:w-3.5 rounded-t-full transition-all duration-200 ${
                       item.ingresosUsd > 0
-                        ? 'bg-gradient-to-t from-[#582d90] to-[#9333ea]'
+                        ? isHovered
+                          ? 'bg-gradient-to-t from-[#4c1d95] to-[#a855f7] scale-x-110'
+                          : 'bg-gradient-to-t from-[#582d90] to-[#9333ea]'
                         : 'bg-zinc-100'
                     }`}
                   />
                   <div
                     style={{ height: `${gasPct}%` }}
-                    className={`w-2.5 sm:w-3.5 rounded-t-full transition-all duration-300 ${
+                    className={`w-2.5 sm:w-3.5 rounded-t-full transition-all duration-200 ${
                       item.gastosUsd > 0
-                        ? 'bg-gradient-to-t from-rose-500 to-rose-300'
+                        ? isHovered
+                          ? 'bg-gradient-to-t from-rose-600 to-rose-400 scale-x-110'
+                          : 'bg-gradient-to-t from-rose-500 to-rose-300'
                         : 'bg-zinc-100'
                     }`}
                   />
                 </div>
-                <span className="text-[11px] font-medium text-zinc-500 mt-2">
+                <span
+                  className={`text-[11px] font-medium mt-2 transition-colors ${
+                    isHovered ? 'text-purple-800 font-semibold' : 'text-zinc-500'
+                  }`}
+                >
                   {item.mes}
                 </span>
               </div>
@@ -177,31 +239,47 @@ export default function MonthlyFinanceChart({
           })}
         </div>
       ) : (
-        <div className="h-[185px] flex items-end gap-1.5 pt-4 pb-1 overflow-x-auto">
+        <div
+          className={`h-[205px] flex items-end gap-1.5 pt-2 pb-2.5 px-1 overflow-x-auto ${scrollbarClasses}`}
+          onMouseLeave={() => setActiveDateKey(null)}
+        >
           {pagosPorFecha.map((d) => {
             const pct = Math.max(10, Math.round((d.count / maxDailyCount) * 100));
+            const isHovered = activeDateKey === d.fecha;
+
             return (
               <div
                 key={d.fecha}
-                className="min-w-[26px] flex-1 flex flex-col items-center h-full justify-end group relative"
+                onMouseEnter={() => setActiveDateKey(d.fecha)}
+                onClick={() =>
+                  setActiveDateKey(isHovered ? null : d.fecha)
+                }
+                className={`min-w-[34px] flex-1 flex flex-col items-center h-full justify-end rounded-xl py-1 px-0.5 transition cursor-pointer ${
+                  isHovered ? 'bg-purple-50/80' : 'hover:bg-zinc-50/80'
+                }`}
               >
-                <div className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute -top-11 left-1/2 -translate-x-1/2 z-20 bg-zinc-900 text-white text-[10px] font-mono rounded-lg px-2 py-1 whitespace-nowrap shadow-md">
-                  <div>{formatShortDate(d.fecha)}</div>
-                  <div>
-                    {d.count} {d.count === 1 ? 'pago' : 'pagos'} • {formatUsd(d.totalUsd)}
-                  </div>
-                </div>
-
-                <span className="text-[9px] font-mono font-semibold text-purple-700 mb-1">
+                <span
+                  className={`text-[10px] font-mono font-semibold mb-1 transition-colors ${
+                    isHovered ? 'text-purple-900 scale-110' : 'text-purple-700'
+                  }`}
+                >
                   {d.count}
                 </span>
-                <div className="w-full flex items-end justify-center h-[125px]">
+                <div className="w-full flex items-end justify-center h-[132px]">
                   <div
                     style={{ height: `${pct}%` }}
-                    className="w-3.5 rounded-t-full bg-gradient-to-t from-[#582d90] to-[#a855f7] group-hover:brightness-110 transition-all"
+                    className={`w-3.5 sm:w-4 rounded-t-full transition-all duration-200 ${
+                      isHovered
+                        ? 'bg-gradient-to-t from-[#4c1d95] to-[#c084fc] scale-x-110 shadow-xs'
+                        : 'bg-gradient-to-t from-[#582d90] to-[#a855f7]'
+                    }`}
                   />
                 </div>
-                <span className="text-[9px] font-mono text-zinc-400 mt-1.5">
+                <span
+                  className={`text-[10px] font-mono mt-1.5 transition-colors ${
+                    isHovered ? 'text-purple-800 font-semibold' : 'text-zinc-400'
+                  }`}
+                >
                   {d.label}
                 </span>
               </div>

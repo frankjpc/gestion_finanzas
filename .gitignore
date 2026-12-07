@@ -17,6 +17,7 @@
 
 # Caché local de archivos Excel cargados en tiempo de ejecución
 /data/finanzas-uploaded.json
+/data/finanzas-workspace.json
 
 # Registros de errores y depuración
 npm-debug.log*

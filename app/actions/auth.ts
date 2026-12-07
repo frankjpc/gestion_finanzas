@@ -20,32 +20,25 @@ export interface AuthActionResult {
   error?: string;
 }
 
-interface ConfiguredUser {
-  username: string;
-  password: string;
+function formatDisplayName(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/[^\p{L}\p{N} .'-]/gu, '')
+    .slice(0, 40);
+
+  if (!cleaned) return '';
+
+  return cleaned
+    .split(' ')
+    .map((word) =>
+      word.length > 0 ? word[0].toUpperCase() + word.slice(1) : ''
+    )
+    .join(' ');
 }
 
-function getConfiguredAdmins(): ConfiguredUser[] {
-  const rawList = (process.env.ADMIN_USERS || '').trim();
-  const fallbackPassword = (process.env.ADMIN_PASSWORD || '').trim();
-
-  if (!rawList) return [];
-
-  const users: ConfiguredUser[] = [];
-  for (const entry of rawList.split(',')) {
-    const trimmed = entry.trim();
-    if (!trimmed) continue;
-    const colonIdx = trimmed.indexOf(':');
-    if (colonIdx !== -1) {
-      const u = trimmed.slice(0, colonIdx).trim();
-      const p = trimmed.slice(colonIdx + 1);
-      if (u && p) users.push({ username: u, password: p });
-    } else if (fallbackPassword) {
-      users.push({ username: trimmed, password: fallbackPassword });
-    }
-  }
-
-  return users;
+function getExpectedPassword(): string {
+  return (process.env.ADMIN_PASSWORD || '').trim();
 }
 
 async function getClientIpKey(): Promise<string> {
@@ -58,13 +51,21 @@ async function getClientIpKey(): Promise<string> {
 }
 
 export async function loginAdminAction(formData: FormData): Promise<AuthActionResult> {
-  const usernameInput = String(formData.get('username') || '').trim();
+  const rawName = String(formData.get('username') || '');
   const passwordInput = String(formData.get('password') || '');
+  const displayName = formatDisplayName(rawName);
 
-  if (!usernameInput || !passwordInput) {
+  if (!displayName || displayName.length < 2) {
     return {
       success: false,
-      error: 'Ingresa tu nombre de usuario y contraseña.',
+      error: 'Ingresa tu nombre (mínimo 2 caracteres) para continuar.',
+    };
+  }
+
+  if (!passwordInput) {
+    return {
+      success: false,
+      error: 'Ingresa la contraseña de acceso.',
     };
   }
 
@@ -77,44 +78,32 @@ export async function loginAdminAction(formData: FormData): Promise<AuthActionRe
     };
   }
 
-  const admins = getConfiguredAdmins();
-  if (admins.length === 0 || !process.env.AUTH_SECRET) {
+  const expectedPassword = getExpectedPassword();
+  if (!expectedPassword || !process.env.AUTH_SECRET) {
     return {
       success: false,
-      error: 'Falta configurar ADMIN_USERS y AUTH_SECRET en el archivo .env del servidor.',
+      error: 'Falta configurar ADMIN_PASSWORD y AUTH_SECRET en el archivo .env del servidor.',
     };
   }
 
-  let matchedAdmin: ConfiguredUser | null = null;
-  for (const candidate of admins) {
-    const userOk = await timingSafeEqualStrings(
-      candidate.username.toLowerCase(),
-      usernameInput.toLowerCase()
-    );
-    const passOk = await timingSafeEqualStrings(candidate.password, passwordInput);
-    if (userOk && passOk) {
-      matchedAdmin = candidate;
-    }
-  }
-
-  if (!matchedAdmin) {
+  const passOk = await timingSafeEqualStrings(expectedPassword, passwordInput);
+  if (!passOk) {
     recordFailedLogin(clientKey);
     return {
       success: false,
-      error: 'Usuario o contraseña incorrectos.',
+      error: 'Contraseña incorrecta. Inténtalo de nuevo.',
     };
   }
 
   clearFailedLogins(clientKey);
 
   const token = await createSessionToken({
-    username: matchedAdmin.username.toLowerCase(),
-    nombre: matchedAdmin.username,
+    username: displayName.toLowerCase(),
+    nombre: displayName,
   });
 
   const cookieStore = await cookies();
   cookieStore.delete(LEGACY_SESSION_COOKIE);
-  // Cookie estricta de sesión (sin maxAge persistente de varios días: al cerrar navegador pide Login)
   cookieStore.set(ADMIN_SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'strict',
@@ -144,18 +133,8 @@ export async function requireAuthenticatedAdmin(): Promise<{
     redirect('/login');
   }
 
-  // Verificar que el usuario siga activo dentro de ADMIN_USERS en .env
-  const admins = getConfiguredAdmins();
-  const activeAdmin = admins.find(
-    (a) => a.username.toLowerCase() === session.username.toLowerCase()
-  );
-
-  if (!activeAdmin) {
-    redirect('/login');
-  }
-
   return {
-    username: activeAdmin.username.toLowerCase(),
-    nombre: activeAdmin.username,
+    username: session.username,
+    nombre: session.nombre,
   };
 }
