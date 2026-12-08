@@ -59,7 +59,7 @@ export default function AdminLoginScreen({ initialError = null }: AdminLoginScre
   };
 
   return (
-    <div className="relative min-h-[100dvh] w-full overflow-hidden bg-[#0e0621] flex items-center justify-center p-4 sm:p-6 lg:p-10 select-none">
+    <div className="relative min-h-[100dvh] w-full overflow-x-hidden overflow-y-auto bg-[#0e0621] flex items-center justify-center p-4 sm:p-6 lg:p-10 select-none">
         {/* =====================================================================
           ILUMINACIÓN AMBIENTAL DE FONDO
           ===================================================================== */}
@@ -85,7 +85,7 @@ export default function AdminLoginScreen({ initialError = null }: AdminLoginScre
             ------------------------------------------------------------------- */}
           <section
             key={shakeKey}
-            className={`w-full max-w-[440px] md:w-[450px] md:min-h-[415px] rounded-[28px] md:rounded-l-[30px] md:rounded-r-none px-8 sm:px-12 py-10 sm:py-12 md:pr-14 relative z-10 flex flex-col justify-center ${
+            className={`w-full max-w-[440px] md:w-[450px] md:min-h-[415px] rounded-[28px] md:rounded-l-[30px] md:rounded-r-none px-6 sm:px-12 py-8 sm:py-12 md:pr-14 relative z-10 flex flex-col justify-center ${
               errorMsg && shakeKey > 0 ? 'animate-shake' : ''
             }`}
             style={{

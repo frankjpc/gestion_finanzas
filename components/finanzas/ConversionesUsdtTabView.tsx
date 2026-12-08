@@ -2,12 +2,13 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ArrowDownLeft, ArrowUpRight, Coins, Wallet } from 'lucide-react';
-import { FondoReserva, OperacionUsdt } from '@/lib/types';
+import { ArrowDownLeft, ArrowUpRight, Banknote, Coins, Wallet } from 'lucide-react';
+import { FondoReserva, OperacionDivisaEfectivo, OperacionUsdt } from '@/lib/types';
 import {
   formatBs,
   formatShortDate,
   formatTasa,
+  formatUsd,
   formatUsdt,
 } from '@/lib/finanzas/formatters';
 import {
@@ -20,12 +21,16 @@ interface ConversionesUsdtTabViewProps {
   fondoReserva: FondoReserva;
   comprasUsdt: OperacionUsdt[];
   ventasUsdt: OperacionUsdt[];
+  comprasDivisasEfectivo?: OperacionDivisaEfectivo[];
+  pagosEnDivisaUsd?: number;
 }
 
 export default function ConversionesUsdtTabView({
   fondoReserva,
   comprasUsdt,
   ventasUsdt,
+  comprasDivisasEfectivo = [],
+  pagosEnDivisaUsd = 0,
 }: ConversionesUsdtTabViewProps) {
   const totalCompradoUsdt = comprasUsdt.reduce((s, c) => s + c.montoUsdt, 0);
   const totalBsInvertidos = comprasUsdt.reduce((s, c) => s + c.montoBs, 0);
@@ -33,21 +38,40 @@ export default function ConversionesUsdtTabView({
   const totalVendidoUsdt = ventasUsdt.reduce((s, v) => s + v.montoUsdt, 0);
   const totalBsRecibidos = ventasUsdt.reduce((s, v) => s + v.montoBs, 0);
 
+  const totalDivisasEfectivoCompradas = comprasDivisasEfectivo.reduce(
+    (s, c) => s + c.montoDivisaUsd,
+    0
+  );
+  const totalBsDivisasEfectivo = comprasDivisasEfectivo.reduce(
+    (s, c) => s + c.montoBs,
+    0
+  );
+
   const saldoActualUsdt =
     fondoReserva.usdt + totalCompradoUsdt - totalVendidoUsdt;
-  const disponibleConReserva = saldoActualUsdt + fondoReserva.divisasUsd;
+  const saldoActualDivisasEfectivo =
+    fondoReserva.divisasUsd + totalDivisasEfectivoCompradas + pagosEnDivisaUsd;
+  const disponibleConReserva = saldoActualUsdt + saldoActualDivisasEfectivo;
   const reservaBaseTotal = fondoReserva.usdt + fondoReserva.divisasUsd;
-  const pctReservaDisp =
+  const totalAcumulado =
+    reservaBaseTotal + totalCompradoUsdt + totalDivisasEfectivoCompradas + pagosEnDivisaUsd;
+  const rawPctReserva =
     reservaBaseTotal > 0 ? (disponibleConReserva / reservaBaseTotal) * 100 : 0;
+  const pctReservaDisp =
+    rawPctReserva > 100
+      ? totalAcumulado > 0
+        ? (disponibleConReserva / totalAcumulado) * 100
+        : 100
+      : rawPctReserva;
 
   return (
     <div className="space-y-4">
-      {/* KPIs de posición USDT con scale-in sutil (0.98 -> 1) */}
+      {/* KPIs de posición cambiaria (USDT + Divisas en efectivo) con scale-in sutil */}
       <motion.div
         variants={STAGGER_60_CONTAINER}
         initial="hidden"
         animate="visible"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"
       >
         <motion.div
           variants={SCALE_FADE_ITEM}
@@ -60,7 +84,7 @@ export default function ConversionesUsdtTabView({
             {formatUsdt(fondoReserva.usdt)}
           </div>
           <p className="text-[11px] text-zinc-400 mt-0.5">
-            + ${fondoReserva.divisasUsd.toFixed(2)} divisas • {formatBs(fondoReserva.bolivares)}
+            + ${fondoReserva.divisasUsd.toFixed(2)} efec. • {formatBs(fondoReserva.bolivares)}
           </p>
         </motion.div>
 
@@ -98,17 +122,35 @@ export default function ConversionesUsdtTabView({
 
         <motion.div
           variants={SCALE_FADE_ITEM}
-          className="fintech-card-hover bg-gradient-to-br from-[#6838a8] to-[#4c1d95] text-white rounded-2xl p-4 shadow-sm"
+          className="fintech-card-hover bg-white rounded-2xl p-4 border border-emerald-200/80"
+        >
+          <span className="text-[11px] text-emerald-700 uppercase font-medium flex items-center gap-1">
+            <Banknote className="w-3.5 h-3.5 text-emerald-600" />
+            Divisas en Efectivo
+          </span>
+          <div className="text-xl font-bold text-zinc-900 font-mono mt-1">
+            {formatUsd(saldoActualDivisasEfectivo)}
+          </div>
+          <p className="text-[11px] text-zinc-500 font-mono mt-0.5">
+            {comprasDivisasEfectivo.length > 0
+              ? `+${formatUsd(totalDivisasEfectivoCompradas)} compradas (${comprasDivisasEfectivo.length} op.)`
+              : `Reserva base • 0 compras`}
+          </p>
+        </motion.div>
+
+        <motion.div
+          variants={SCALE_FADE_ITEM}
+          className="fintech-card-hover sm:col-span-2 lg:col-span-1 bg-gradient-to-br from-[#6838a8] to-[#4c1d95] text-white rounded-2xl p-4 shadow-sm"
         >
           <span className="text-[11px] text-purple-200 uppercase font-medium flex items-center gap-1.5">
             <Wallet className="w-3.5 h-3.5" />
-            Saldo Binance • Total Reserva
+            Liquidez Neta Total
           </span>
           <div className="text-xl font-bold font-mono mt-1">
-            {formatUsdt(saldoActualUsdt)}
+            {formatUsd(disponibleConReserva)}
           </div>
           <p className="text-[11px] text-purple-200/95 font-mono mt-0.5">
-            Con divisas: ${disponibleConReserva.toFixed(2)} ({pctReservaDisp.toFixed(2)}%)
+            {saldoActualUsdt.toFixed(2)} USDT + ${saldoActualDivisasEfectivo.toFixed(2)} efec. ({pctReservaDisp.toFixed(1)}%)
           </p>
         </motion.div>
       </motion.div>
@@ -150,27 +192,35 @@ export default function ConversionesUsdtTabView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
-                {comprasUsdt.map((op) => (
-                  <tr key={op.id} className="hover:bg-zinc-50/70">
-                    <td className="py-3 pr-2 whitespace-nowrap font-medium text-zinc-700">
-                      {formatShortDate(op.fecha)}
-                    </td>
-                    <td className="py-3 pr-2">
-                      <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70 text-[10px] font-semibold">
-                        {op.plataforma}
-                      </span>
-                    </td>
-                    <td className="py-3 pr-2 text-right font-mono text-zinc-800">
-                      {formatBs(op.montoBs)}
-                    </td>
-                    <td className="py-3 pr-2 text-right font-mono text-zinc-500">
-                      {formatTasa(op.tasa)}
-                    </td>
-                    <td className="py-3 text-right font-mono font-bold text-emerald-600">
-                      +{formatUsdt(op.montoUsdt)}
+                {comprasUsdt.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-zinc-400">
+                      No se registraron compras de USDT en este período.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  comprasUsdt.map((op) => (
+                    <tr key={op.id} className="hover:bg-zinc-50/70">
+                      <td className="py-3 pr-2 whitespace-nowrap font-medium text-zinc-700">
+                        {formatShortDate(op.fecha)}
+                      </td>
+                      <td className="py-3 pr-2">
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70 text-[10px] font-semibold">
+                          {op.plataforma}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-2 text-right font-mono text-zinc-800 whitespace-nowrap">
+                        {formatBs(op.montoBs)}
+                      </td>
+                      <td className="py-3 pr-2 text-right font-mono text-zinc-500 whitespace-nowrap">
+                        {formatTasa(op.tasa)}
+                      </td>
+                      <td className="py-3 text-right font-mono font-bold text-emerald-600 whitespace-nowrap">
+                        +{formatUsdt(op.montoUsdt)}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -206,31 +256,138 @@ export default function ConversionesUsdtTabView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
-                {ventasUsdt.map((op) => (
-                  <tr key={op.id} className="hover:bg-zinc-50/70">
+                {ventasUsdt.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-zinc-400">
+                      No se registraron liquidaciones de USDT en este período.
+                    </td>
+                  </tr>
+                ) : (
+                  ventasUsdt.map((op) => (
+                    <tr key={op.id} className="hover:bg-zinc-50/70">
+                      <td className="py-3 pr-2 whitespace-nowrap font-medium text-zinc-700">
+                        {formatShortDate(op.fecha)}
+                      </td>
+                      <td className="py-3 pr-2">
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70 text-[10px] font-semibold">
+                          {op.plataforma}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-2 text-right font-mono font-semibold text-purple-700 whitespace-nowrap">
+                        -{formatUsdt(op.montoUsdt)}
+                      </td>
+                      <td className="py-3 pr-2 text-right font-mono text-zinc-500 whitespace-nowrap">
+                        {formatTasa(op.tasa)}
+                      </td>
+                      <td className="py-3 text-right font-mono font-bold text-zinc-900 whitespace-nowrap">
+                        {formatBs(op.montoBs)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Sección dedicada: Compra de Divisas en Efectivo (separada de Binance / USDT) */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, delay: 0.16, ease: FINTECH_EASE }}
+        className="bg-white rounded-[24px] p-5 border border-emerald-200/80 shadow-[0_2px_10px_-3px_rgba(16,185,129,0.08)] space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0">
+              <Banknote className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm sm:text-base font-semibold text-zinc-900">
+                  Compra de Divisas en Efectivo
+                </h3>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold">
+                  Caja / Efectivo USD
+                </span>
+              </div>
+              <p className="text-[11px] text-zinc-400">
+                Operaciones de adquisición de dólares físicos separadas de las conversiones en Binance
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+            <span className="px-3 py-1 rounded-full bg-zinc-50 border border-zinc-200 text-zinc-700">
+              Saldo actual: <strong className="text-zinc-900">{formatUsd(saldoActualDivisasEfectivo)}</strong>
+            </span>
+            {comprasDivisasEfectivo.length > 0 && (
+              <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">
+                +{formatUsd(totalDivisasEfectivoCompradas)} ({formatBs(totalBsDivisasEfectivo)})
+              </span>
+            )}
+          </div>
+        </div>
+
+        {comprasDivisasEfectivo.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-zinc-200 bg-zinc-50/70 px-4 py-8 text-center space-y-1.5">
+            <Banknote className="w-7 h-7 text-zinc-300 mx-auto" />
+            <p className="text-xs font-semibold text-zinc-600">
+              No se registraron compras de divisas en efectivo en este período
+            </p>
+            <p className="text-[11px] text-zinc-400 max-w-md mx-auto">
+              El fondo de divisas físicas actual se mantiene en{' '}
+              <span className="font-mono font-semibold text-zinc-600">
+                {formatUsd(saldoActualDivisasEfectivo)}
+              </span>
+              . Cuando cargues un Excel con compras de efectivo/divisas, aparecerán clasificadas automáticamente aquí.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="text-[11px] text-zinc-400 border-b border-zinc-100">
+                  <th className="pb-2 pr-2 font-medium">Fecha</th>
+                  <th className="pb-2 pr-2 font-medium">Concepto / Método</th>
+                  <th className="pb-2 pr-2 font-medium text-right">Monto Bs.</th>
+                  <th className="pb-2 pr-2 font-medium text-right">Tasa</th>
+                  <th className="pb-2 font-medium text-right">Divisas Adquiridas ($)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100">
+                {comprasDivisasEfectivo.map((op) => (
+                  <tr key={op.id} className="hover:bg-emerald-50/40">
                     <td className="py-3 pr-2 whitespace-nowrap font-medium text-zinc-700">
                       {formatShortDate(op.fecha)}
                     </td>
                     <td className="py-3 pr-2">
-                      <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70 text-[10px] font-semibold">
-                        {op.plataforma}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-medium text-zinc-800">{op.concepto}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[10px] font-semibold">
+                          Efectivo USD
+                        </span>
+                      </div>
+                      {op.comentario && (
+                        <p className="text-[10px] text-zinc-400 mt-0.5">{op.comentario}</p>
+                      )}
                     </td>
-                    <td className="py-3 pr-2 text-right font-mono font-semibold text-purple-700">
-                      -{formatUsdt(op.montoUsdt)}
+                    <td className="py-3 pr-2 text-right font-mono text-zinc-800 whitespace-nowrap">
+                      {formatBs(op.montoBs)}
                     </td>
-                    <td className="py-3 pr-2 text-right font-mono text-zinc-500">
+                    <td className="py-3 pr-2 text-right font-mono text-zinc-500 whitespace-nowrap">
                       {formatTasa(op.tasa)}
                     </td>
-                    <td className="py-3 text-right font-mono font-bold text-zinc-900">
-                      {formatBs(op.montoBs)}
+                    <td className="py-3 text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
+                      +{formatUsd(op.montoDivisaUsd)}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
+        )}
       </motion.div>
     </div>
   );

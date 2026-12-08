@@ -26,6 +26,16 @@ body {
   padding-top: env(safe-area-inset-top, 0.5rem);
 }
 
+/* Ocultar barra de scroll nativa en navegaciones horizontales móviles */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Micro-interacciones sutiles fintech (sin layout shift) */
 .fintech-card-hover {
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),

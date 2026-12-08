@@ -170,7 +170,14 @@ function parseWorksheetMatrix(
   }
 
   for (let i = 0; i < matrix.length; i++) {
-    if (!matrix[i]) matrix[i] = [];
+    if (!matrix[i]) {
+      matrix[i] = [];
+    } else {
+      const r = matrix[i];
+      for (let c = 0; c < r.length; c++) {
+        if (!(c in r)) r[c] = null;
+      }
+    }
   }
 
   return matrix;
@@ -257,7 +264,7 @@ export function readSpreadsheetSheets(
         file.name === 'xl/workbook.xml' ||
         file.name === 'xl/_rels/workbook.xml.rels' ||
         file.name === 'xl/sharedStrings.xml' ||
-        /^xl\/worksheets\/sheet\d+\.xml$/i.test(file.name)
+        /^xl\/worksheets\/[^/]+\.xml$/i.test(file.name)
       );
     },
   });

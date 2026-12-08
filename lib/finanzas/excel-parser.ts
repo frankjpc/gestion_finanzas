@@ -2,6 +2,7 @@ import {
   FinancialDataset,
   FondoReserva,
   MovimientoPresupuesto,
+  OperacionDivisaEfectivo,
   OperacionUsdt,
   PagoTesoreria,
   ResumenMensual,
@@ -40,12 +41,14 @@ function parseNumber(val: unknown): number {
 
   if (!cleaned || cleaned === '-') return 0;
 
-  // Manejar separadores de miles y decimales (1,018.90 vs 1.018,90)
+  // Manejar separadores de miles y decimales (1,018.90 vs 1.018,90 vs 6,000,00)
   const lastComma = cleaned.lastIndexOf(',');
   const lastDot = cleaned.lastIndexOf('.');
   let normalized = cleaned;
-  if (lastComma > lastDot && cleaned.split(',').pop()!.length <= 2) {
-    normalized = cleaned.replace(/\./g, '').replace(',', '.');
+  if (lastComma > lastDot && cleaned.slice(lastComma + 1).length <= 2) {
+    const intPart = cleaned.slice(0, lastComma).replace(/[.,]/g, '');
+    const decPart = cleaned.slice(lastComma + 1);
+    normalized = `${intPart}.${decPart}`;
   } else {
     normalized = cleaned.replace(/,/g, '');
   }
@@ -134,11 +137,12 @@ function findMonthBlocksInHeader(
 
   for (let c = 0; c < row.length; c++) {
     const label = stripAccents(normalizeText(row[c]));
+    // Formato de 4 columnas: Fecha | Bs. | Tasa BCV | $ Equivalente
     if (label === 'fecha') {
       const next1 = stripAccents(normalizeText(row[c + 1]));
       const next2 = stripAccents(normalizeText(row[c + 2]));
       if (next1.startsWith('bs') && next2.includes('tasa')) {
-        const mesRaw = normalizeText(prevRow[c]) || '';
+        const mesRaw = normalizeText(prevRow[c]) || normalizeText(prevRow[c + 1]) || '';
         blocks.push({
           mesHint: mesRaw,
           fechaCol: c,
@@ -146,6 +150,25 @@ function findMonthBlocksInHeader(
           tasaCol: c + 2,
           usdCol: c + 3,
         });
+        c += 3;
+        continue;
+      }
+    }
+
+    // Formato de 3 columnas (sin Fecha): Bs. | Tasa BCV | $ Equivalente
+    if (label.startsWith('bs')) {
+      const next1 = stripAccents(normalizeText(row[c + 1]));
+      const next2 = stripAccents(normalizeText(row[c + 2]));
+      if (next1.includes('tasa') && (next2.includes('$') || next2.includes('equivalente') || next2.includes('usd'))) {
+        const mesRaw = normalizeText(prevRow[c]) || normalizeText(prevRow[c + 1]) || '';
+        blocks.push({
+          mesHint: mesRaw,
+          fechaCol: -1,
+          bsCol: c,
+          tasaCol: c + 1,
+          usdCol: c + 2,
+        });
+        c += 2;
       }
     }
   }
@@ -164,10 +187,11 @@ function parsePresupuestoSheet(
   const ingresos: MovimientoPresupuesto[] = [];
   const gastos: MovimientoPresupuesto[] = [];
   const fondoReserva: FondoReserva = {
-    divisasUsd: INITIAL_FINANCIAL_DATASET.fondoReserva.divisasUsd,
-    usdt: INITIAL_FINANCIAL_DATASET.fondoReserva.usdt,
-    bolivares: INITIAL_FINANCIAL_DATASET.fondoReserva.bolivares,
+    divisasUsd: 0,
+    usdt: 0,
+    bolivares: 0,
   };
+  let foundFondoReserva = false;
   const historicoMensual: ResumenMensual[] = [];
 
   let ingresosHeaderIdx = -1;
@@ -192,13 +216,26 @@ function parsePresupuestoSheet(
       }
     }
 
-    // Fondo de reserva trimestre pasado
+    // Fondo de reserva trimestre pasado (soporta tanto 1 sola fila ej. "15$" como bloque multi-fila Divisas/USDT/Bolívares)
     if (firstText.includes('fondo de reserva')) {
+      foundFondoReserva = true;
+      const inlineValCell = row
+        .slice(firstNonEmptyIdx + 1)
+        .find((c) => normalizeText(c) !== '');
+      const inlineNum = parseNumber(inlineValCell);
+      if (inlineNum > 0) {
+        const inlineStr = stripAccents(normalizeText(inlineValCell));
+        if (inlineStr.includes('usdt')) fondoReserva.usdt = inlineNum;
+        else if (inlineStr.includes('bs')) fondoReserva.bolivares = inlineNum;
+        else fondoReserva.divisasUsd = inlineNum;
+      }
+
       for (let sub = r + 1; sub <= Math.min(matrix.length - 1, r + 6); sub++) {
         const subRow = matrix[sub] || [];
         const labelIdx = subRow.findIndex((c) => normalizeText(c) !== '');
         if (labelIdx === -1) continue;
         const lbl = stripAccents(normalizeText(subRow[labelIdx]));
+        if (lbl === 'gastos' || lbl === 'elemento') break;
         const valCell = subRow.slice(labelIdx + 1).find((c) => normalizeText(c) !== '');
         if (lbl.startsWith('divisa')) fondoReserva.divisasUsd = parseNumber(valCell);
         else if (lbl === 'usdt') fondoReserva.usdt = parseNumber(valCell);
@@ -245,7 +282,10 @@ function parsePresupuestoSheet(
       ) {
         break;
       }
-      if (!concepto) continue;
+      const hasNumericData = blocks.some(
+        (blk) => parseNumber(row[blk.bsCol]) > 0 || parseNumber(row[blk.usdCol]) > 0
+      );
+      if (!concepto && !hasNumericData) continue;
 
       for (const blk of blocks) {
         const montoBs = parseNumber(row[blk.bsCol]);
@@ -253,11 +293,11 @@ function parsePresupuestoSheet(
         const usdRaw = parseNumber(row[blk.usdCol]);
         if (montoBs <= 0 && usdRaw <= 0) continue;
 
-        let fecha = parseExcelDate(row[blk.fechaCol], fixes);
-        if (!fecha && typeof row[blk.fechaCol] === 'number') {
+        let fecha = blk.fechaCol !== -1 ? parseExcelDate(row[blk.fechaCol], fixes) : '';
+        if (!fecha && blk.fechaCol !== -1 && typeof row[blk.fechaCol] === 'number') {
           fixes.add('Fecha serial numérica convertida automáticamente en Presupuesto');
         }
-        const montoUsd = tasaBcv > 0 ? montoBs / tasaBcv : usdRaw;
+        const montoUsd = montoBs > 0 && tasaBcv > 0 ? montoBs / tasaBcv : usdRaw;
         const mes = fecha ? getMonthNameEs(fecha) : blk.mesHint || 'Trimestre';
         if (!fecha && blk.mesHint) {
           fecha = '';
@@ -265,7 +305,7 @@ function parsePresupuestoSheet(
 
         ingresos.push({
           id: `ing-${idCounter++}`,
-          concepto,
+          concepto: concepto || 'Ingreso sin nombre',
           tipo: 'ingreso',
           mes,
           fecha,
@@ -298,8 +338,8 @@ function parsePresupuestoSheet(
         const usdRaw = parseNumber(row[blk.usdCol]);
         if (montoBs <= 0 && usdRaw <= 0) continue;
 
-        const fecha = parseExcelDate(row[blk.fechaCol], fixes);
-        const montoUsd = tasaBcv > 0 ? montoBs / tasaBcv : usdRaw;
+        const fecha = blk.fechaCol !== -1 ? parseExcelDate(row[blk.fechaCol], fixes) : '';
+        const montoUsd = montoBs > 0 && tasaBcv > 0 ? montoBs / tasaBcv : usdRaw;
         const mes = fecha ? getMonthNameEs(fecha) : blk.mesHint || 'Trimestre';
 
         gastos.push({
@@ -320,7 +360,9 @@ function parsePresupuestoSheet(
   return {
     ingresos,
     gastos,
-    fondoReserva,
+    fondoReserva: foundFondoReserva
+      ? fondoReserva
+      : { divisasUsd: 0, usdt: 0, bolivares: 0 },
     historicoMensual:
       historicoMensual.length > 0
         ? historicoMensual
@@ -347,7 +389,7 @@ function parseTesoreriaSheet(
 
   for (let r = 0; r < Math.min(matrix.length, 15); r++) {
     const row = matrix[r] || [];
-    const normalized = row.map((c) => stripAccents(normalizeText(c)));
+    const normalized = Array.from(row, (c) => stripAccents(normalizeText(c)));
     const intIdx = normalized.findIndex(
       (t) => t.includes('integrante') || t.includes('persona') || t.includes('nombre')
     );
@@ -414,29 +456,57 @@ function parseTesoreriaSheet(
   return result;
 }
 
+function isCashCurrencyRow(plataforma: string, comentario: string): boolean {
+  const text = stripAccents(`${plataforma} ${comentario}`);
+  if (text.includes('binance') || text.includes('airtm')) {
+    return text.includes('efectivo') || text.includes('fisico');
+  }
+  return (
+    text.includes('efectivo') ||
+    text.includes('divisa') ||
+    text.includes('cash') ||
+    text.includes('fisico')
+  );
+}
+
 function parseConversionSheet(
   matrix: unknown[][],
   fixes: Set<string>
 ): {
   comprasUsdt: OperacionUsdt[];
   ventasUsdt: OperacionUsdt[];
+  comprasDivisasEfectivo: OperacionDivisaEfectivo[];
 } {
   const comprasUsdt: OperacionUsdt[] = [];
   const ventasUsdt: OperacionUsdt[] = [];
+  const comprasDivisasEfectivo: OperacionDivisaEfectivo[] = [];
 
-  let mode: 'none' | 'bs_to_usdt' | 'usdt_to_bs' = 'none';
+  let mode: 'none' | 'bs_to_usdt' | 'usdt_to_bs' | 'bs_to_cash' = 'none';
   let headerRow: string[] = [];
 
   for (let r = 0; r < matrix.length; r++) {
     const row = matrix[r] || [];
-    const joined = stripAccents(row.map(normalizeText).join(' '));
+    const joined = stripAccents(Array.from(row, normalizeText).join(' '));
+    const looksLikeDataRow =
+      row.some((c) => typeof c === 'number' && c > 0) ||
+      /\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b/.test(joined);
 
-    if (joined.includes('conversion de bolivares') && joined.includes('a usdt')) {
+    if (
+      !looksLikeDataRow &&
+      (joined.includes('divisa') || joined.includes('efectivo')) &&
+      (joined.includes('compra') || joined.includes('conversion') || joined.includes('adquisicion')) &&
+      !joined.includes('usdt')
+    ) {
+      mode = 'bs_to_cash';
+      headerRow = [];
+      continue;
+    }
+    if (!looksLikeDataRow && joined.includes('conversion de bolivares') && joined.includes('a usdt')) {
       mode = 'bs_to_usdt';
       headerRow = [];
       continue;
     }
-    if (joined.includes('conversion de usdt') && joined.includes('a bolivares')) {
+    if (!looksLikeDataRow && joined.includes('conversion de usdt') && joined.includes('a bolivares')) {
       mode = 'usdt_to_bs';
       headerRow = [];
       continue;
@@ -444,8 +514,11 @@ function parseConversionSheet(
 
     if (mode === 'none') continue;
 
-    const normalizedCells = row.map((c) => stripAccents(normalizeText(c)));
-    if (normalizedCells.some((c) => c === 'fecha') && normalizedCells.some((c) => c.includes('tasa'))) {
+    const normalizedCells = Array.from(row, (c) => stripAccents(normalizeText(c)));
+    if (
+      normalizedCells.some((c) => c === 'fecha') &&
+      normalizedCells.some((c) => c.includes('tasa') || c.includes('monto') || c.includes('bolivar'))
+    ) {
       headerRow = normalizedCells;
       continue;
     }
@@ -455,27 +528,71 @@ function parseConversionSheet(
     const fechaIdx = headerRow.findIndex((h) => h === 'fecha');
     const tasaIdx = headerRow.findIndex((h) => h.startsWith('tasa'));
     const platIdx = headerRow.findIndex(
-      (h) => h.includes('binance') || h.includes('airtm') || h.includes('plataforma')
+      (h) =>
+        h.includes('binance') ||
+        h.includes('airtm') ||
+        h.includes('plataforma') ||
+        h.includes('metodo') ||
+        h.includes('concepto')
     );
     const comIdx = headerRow.findIndex((h) => h.includes('comentario'));
 
-    if (mode === 'bs_to_usdt') {
+    if (mode === 'bs_to_cash') {
+      const bsIdx = headerRow.findIndex((h) => h.startsWith('bolivar') || h.includes('bs'));
+      const usdIdx = headerRow.findIndex(
+        (h) => h.includes('divisa') || h.includes('$') || h.includes('usd') || h.includes('efectivo')
+      );
+      const montoBs = bsIdx !== -1 ? parseNumber(row[bsIdx]) : 0;
+      const montoDivisaUsd = usdIdx !== -1 ? parseNumber(row[usdIdx]) : 0;
+      if (montoBs <= 0 && montoDivisaUsd <= 0) continue;
+
+      const tasa = tasaIdx !== -1 ? parseNumber(row[tasaIdx]) : 0;
+      const computedUsd = montoDivisaUsd > 0 ? montoDivisaUsd : tasa > 0 ? montoBs / tasa : 0;
+
+      comprasDivisasEfectivo.push({
+        id: `cash-${comprasDivisasEfectivo.length + 1}`,
+        fecha: fechaIdx !== -1 ? parseExcelDate(row[fechaIdx], fixes) : '',
+        concepto:
+          (platIdx !== -1 ? normalizeText(row[platIdx]) : '') || 'Divisas en efectivo',
+        montoBs,
+        tasa,
+        montoDivisaUsd: computedUsd,
+        comentario: comIdx !== -1 ? normalizeText(row[comIdx]) : '',
+      });
+    } else if (mode === 'bs_to_usdt') {
       const bsIdx = headerRow.findIndex((h) => h.startsWith('bolivar'));
       const usdtIdx = headerRow.findIndex((h) => h.includes('usdt'));
       const montoBs = bsIdx !== -1 ? parseNumber(row[bsIdx]) : 0;
       const montoUsdt = usdtIdx !== -1 ? parseNumber(row[usdtIdx]) : 0;
       if (montoBs <= 0 && montoUsdt <= 0) continue;
 
-      comprasUsdt.push({
-        id: `buy-${comprasUsdt.length + 1}`,
-        tipo: 'compra_usdt',
-        fecha: fechaIdx !== -1 ? parseExcelDate(row[fechaIdx], fixes) : '',
-        montoBs,
-        tasa: tasaIdx !== -1 ? parseNumber(row[tasaIdx]) : 0,
-        montoUsdt,
-        plataforma: (platIdx !== -1 ? normalizeText(row[platIdx]) : '') || 'Binance',
-        comentario: comIdx !== -1 ? normalizeText(row[comIdx]) : '',
-      });
+      const plataforma = (platIdx !== -1 ? normalizeText(row[platIdx]) : '') || 'Binance';
+      const comentario = comIdx !== -1 ? normalizeText(row[comIdx]) : '';
+      const fecha = fechaIdx !== -1 ? parseExcelDate(row[fechaIdx], fixes) : '';
+      const tasa = tasaIdx !== -1 ? parseNumber(row[tasaIdx]) : 0;
+
+      if (isCashCurrencyRow(plataforma, comentario)) {
+        comprasDivisasEfectivo.push({
+          id: `cash-${comprasDivisasEfectivo.length + 1}`,
+          fecha,
+          concepto: plataforma,
+          montoBs,
+          tasa,
+          montoDivisaUsd: montoUsdt > 0 ? montoUsdt : tasa > 0 ? montoBs / tasa : 0,
+          comentario,
+        });
+      } else {
+        comprasUsdt.push({
+          id: `buy-${comprasUsdt.length + 1}`,
+          tipo: 'compra_usdt',
+          fecha,
+          montoBs,
+          tasa,
+          montoUsdt,
+          plataforma,
+          comentario,
+        });
+      }
     } else if (mode === 'usdt_to_bs') {
       const usdtIdx = headerRow.findIndex((h) => h.includes('usdt'));
       const bsIdx = headerRow.findIndex((h) => h.startsWith('bolivar'));
@@ -496,7 +613,7 @@ function parseConversionSheet(
     }
   }
 
-  return { comprasUsdt, ventasUsdt };
+  return { comprasUsdt, ventasUsdt, comprasDivisasEfectivo };
 }
 
 export function parseFinancialWorkbook(
@@ -511,6 +628,7 @@ export function parseFinancialWorkbook(
   let conversionData: ReturnType<typeof parseConversionSheet> = {
     comprasUsdt: [],
     ventasUsdt: [],
+    comprasDivisasEfectivo: [],
   };
 
   for (const sheet of sheets) {
@@ -521,7 +639,11 @@ export function parseFinancialWorkbook(
       presupuestoData = parsePresupuestoSheet(matrix, fixes);
     } else if (cleanName.includes('tesoreria') || cleanName.includes('pago')) {
       tesoreriaRows = parseTesoreriaSheet(matrix, fixes);
-    } else if (cleanName.includes('conversion') || cleanName.includes('usdt')) {
+    } else if (
+      cleanName.includes('conversion') ||
+      cleanName.includes('usdt') ||
+      cleanName.includes('divisa')
+    ) {
       conversionData = parseConversionSheet(matrix, fixes);
     } else {
       // Detección por contenido si la hoja tiene otro nombre
@@ -535,7 +657,30 @@ export function parseFinancialWorkbook(
   // Si solo subieron una hoja de Tesorería sin hoja de Presupuesto, construir ingresos desde Tesorería
   const ingresos =
     presupuestoData && presupuestoData.ingresos.length > 0
-      ? presupuestoData.ingresos
+      ? presupuestoData.ingresos.map((ing) => {
+          if (ing.fecha && ing.concepto !== 'Ingreso sin nombre') return ing;
+          const normName = stripAccents(ing.concepto);
+          const match = tesoreriaRows.find((t) => {
+            if (ing.concepto !== 'Ingreso sin nombre') {
+              const tName = stripAccents(t.integrante);
+              if (tName === normName || tName.includes(normName) || normName.includes(tName)) {
+                return true;
+              }
+            }
+            return (
+              ing.montoBs > 0 &&
+              Math.abs(t.montoBs - ing.montoBs) < 0.05 &&
+              Math.abs(t.tasaBcv - ing.tasaBcv) < 0.05
+            );
+          });
+          if (!match) return ing;
+          return {
+            ...ing,
+            concepto: ing.concepto === 'Ingreso sin nombre' ? match.integrante : ing.concepto,
+            fecha: ing.fecha || match.fecha,
+            mes: ing.fecha ? ing.mes : match.mes || ing.mes,
+          };
+        })
       : tesoreriaRows.map((t, idx) => ({
           id: `ing-${idx + 1}`,
           concepto: t.integrante,

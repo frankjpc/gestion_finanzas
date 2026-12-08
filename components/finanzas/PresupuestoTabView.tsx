@@ -289,9 +289,9 @@ export default function PresupuestoTabView({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={FILTER_FADE_TRANSITION}
-              className="max-h-[460px] overflow-y-auto pr-1"
+              className="max-h-[460px] overflow-y-auto overflow-x-auto pr-1"
             >
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[520px] text-left border-collapse">
               <thead className="sticky top-0 bg-white z-10 shadow-[0_1px_0_0_rgba(244,244,245,1)]">
                 <tr className="text-[11px] font-medium text-zinc-400">
                   <th className="pb-2.5 font-medium bg-white">Concepto / Elemento</th>

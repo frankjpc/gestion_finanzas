@@ -61,8 +61,8 @@ export default function FinalizePeriodModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border border-zinc-200 rounded-[28px] p-6 w-full max-w-md shadow-2xl space-y-4">
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-white border border-zinc-200 rounded-[24px] sm:rounded-[28px] p-5 sm:p-6 w-full max-w-md max-h-[90dvh] overflow-y-auto shadow-2xl space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-full bg-purple-50 text-purple-700 flex items-center justify-center">

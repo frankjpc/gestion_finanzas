@@ -42,6 +42,16 @@ export interface OperacionUsdt {
   comentario: string;
 }
 
+export interface OperacionDivisaEfectivo {
+  id: string;
+  fecha: string; // YYYY-MM-DD
+  concepto: string;
+  montoBs: number;
+  tasa: number;
+  montoDivisaUsd: number;
+  comentario: string;
+}
+
 export interface ResumenMensual {
   mes: string;
   ingresosUsd: number;
@@ -69,6 +79,7 @@ export interface FinancialDataset {
   conversiones: {
     comprasUsdt: OperacionUsdt[];
     ventasUsdt: OperacionUsdt[];
+    comprasDivisasEfectivo?: OperacionDivisaEfectivo[];
   };
 }
 

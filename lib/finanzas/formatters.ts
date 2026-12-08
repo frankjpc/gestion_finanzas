@@ -160,14 +160,50 @@ export function computeFinancialSummary(data: FinancialDataset) {
   const usdtDisponibleActual =
     data.fondoReserva.usdt + usdtComprados - usdtVendidos;
 
+  const comprasDivisas = data.conversiones.comprasDivisasEfectivo || [];
+  const divisasEfectivoCompradasUsd = comprasDivisas.reduce(
+    (acc, d) => acc + d.montoDivisaUsd,
+    0
+  );
+  const bsUsadosEnCompraDivisas = comprasDivisas.reduce(
+    (acc, d) => acc + d.montoBs,
+    0
+  );
+  // Pagos de Tesorería entregados directamente en divisa física (ej. "Entrega en divisa")
+  const pagosTesoreriaEnDivisaUsd = data.tesoreria
+    .filter((t) => {
+      const ref = (t.referencia || '').toLowerCase();
+      return ref.includes('divisa') || ref.includes('efectivo') || ref.includes('cash');
+    })
+    .reduce((acc, t) => acc + t.montoUsd, 0);
+
+  const divisasEfectivoActualUsd =
+    data.fondoReserva.divisasUsd +
+    divisasEfectivoCompradasUsd +
+    pagosTesoreriaEnDivisaUsd;
+
   const disponibleTotalConReservaUsd =
-    usdtDisponibleActual + data.fondoReserva.divisasUsd;
+    usdtDisponibleActual + divisasEfectivoActualUsd;
   const reservaInicialTotalUsd =
     data.fondoReserva.divisasUsd + data.fondoReserva.usdt;
-  const porcentajeReservaDisponible =
+  const totalAcumuladoDivisasUsd =
+    reservaInicialTotalUsd +
+    usdtComprados +
+    divisasEfectivoCompradasUsd +
+    pagosTesoreriaEnDivisaUsd;
+
+  // Si la liquidez actual está por debajo del fondo inicial (consumo de reserva), mostrar % respecto al fondo anterior.
+  // Si supera el 100% (trimestre de crecimiento de reserva), mostrar % retenido respecto al total acumulado del período.
+  const rawPctReserva =
     reservaInicialTotalUsd > 0
       ? (disponibleTotalConReservaUsd / reservaInicialTotalUsd) * 100
       : 0;
+  const isReserveGrowth = rawPctReserva > 100;
+  const porcentajeReservaDisponible = isReserveGrowth
+    ? totalAcumuladoDivisasUsd > 0
+      ? (disponibleTotalConReservaUsd / totalAcumuladoDivisasUsd) * 100
+      : 100
+    : rawPctReserva;
 
   // Última tasa BCV registrada
   const allTasas = [
@@ -194,9 +230,14 @@ export function computeFinancialSummary(data: FinancialDataset) {
     usdtVendidos,
     bsObtenidosDeUsdt,
     usdtDisponibleActual,
+    divisasEfectivoCompradasUsd,
+    bsUsadosEnCompraDivisas,
+    pagosTesoreriaEnDivisaUsd,
+    divisasEfectivoActualUsd,
     disponibleTotalConReservaUsd,
     reservaInicialTotalUsd,
     porcentajeReservaDisponible,
+    isReserveGrowth,
     ultimaTasaBcv,
   };
 }

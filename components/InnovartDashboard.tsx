@@ -88,9 +88,17 @@ export default function InnovartDashboard({
   const archivedCount = Math.max(0, workspace.periodos.length - 1);
   const dataset = viewingPeriod.dataset;
 
-  const handleWorkspaceUpdated = (next: FinancialWorkspaceState) => {
+  const handleWorkspaceUpdated = (
+    next: FinancialWorkspaceState,
+    options?: { inspectPeriodId?: string; openHistorial?: boolean }
+  ) => {
     setWorkspace(next);
-    setViewingPeriodId(next.activePeriodId);
+    if (options?.openHistorial) {
+      setViewingPeriodId(next.activePeriodId);
+      setActiveTab('historial');
+      return;
+    }
+    setViewingPeriodId(options?.inspectPeriodId || next.activePeriodId);
   };
 
   const handleInspectPeriod = (periodId: string) => {
@@ -156,7 +164,7 @@ export default function InnovartDashboard({
       { id: 'resumen', label: 'Resumen', icon: <LayoutGrid className="w-4 h-4" /> },
       { id: 'tesoreria', label: 'Tesorería', icon: <Users className="w-4 h-4" /> },
       { id: 'presupuesto', label: 'Presupuesto', icon: <PieChart className="w-4 h-4" /> },
-      { id: 'usdt', label: 'Cambio USDT', icon: <Coins className="w-4 h-4" /> },
+      { id: 'usdt', label: 'Cambio de Divisas', icon: <Coins className="w-4 h-4" /> },
       {
         id: 'historial',
         label: 'Historial',
@@ -247,7 +255,7 @@ export default function InnovartDashboard({
           </header>
 
           {/* Navegación Móvil con píldora deslizante */}
-          <nav className="flex md:hidden items-center bg-white p-1 rounded-full border border-zinc-200/80 gap-1 overflow-x-auto">
+          <nav className="flex md:hidden items-center bg-white p-1 rounded-full border border-zinc-200/80 gap-1 overflow-x-auto no-scrollbar">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
@@ -255,7 +263,7 @@ export default function InnovartDashboard({
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`relative flex-1 py-1.5 px-3 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${isActive
+                  className={`relative shrink-0 py-1.5 px-3 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${isActive
                     ? 'text-white font-semibold'
                     : 'text-zinc-500 hover:text-zinc-900'
                     }`}
@@ -480,17 +488,17 @@ export default function InnovartDashboard({
                       <div className="flex items-start justify-between">
                         <div>
                           <h2 className="text-sm font-semibold text-zinc-900 tracking-tight">
-                            Liquidez USDT & Reserva
+                            Liquidez Neta &amp; Reserva
                           </h2>
                           <p className="text-[11px] text-zinc-400">
-                            Balance neto en Binance + Fondo anterior
+                            Balance neto total + Fondo anterior
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => setActiveTab('usdt')}
-                          title="Ver conversiones USDT"
-                          className="w-8 h-8 rounded-full border border-zinc-200/80 hover:bg-zinc-50 text-zinc-600 flex items-center justify-center transition cursor-pointer"
+                          title="Ver Cambio de Divisas"
+                          className="w-8 h-8 rounded-full border border-zinc-200/80 hover:bg-zinc-50 text-zinc-600 flex items-center justify-center transition cursor-pointer shrink-0"
                         >
                           <ArrowUpRight className="w-3.5 h-3.5" />
                         </button>
@@ -505,11 +513,12 @@ export default function InnovartDashboard({
                         </div>
                         <div className="flex flex-wrap items-center justify-center gap-1.5">
                           <span className="inline-block text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full font-mono">
-                            {summary.porcentajeReservaDisponible.toFixed(2)}% reserva disp.
+                            {summary.porcentajeReservaDisponible.toFixed(2)}%{' '}
+                            {summary.isReserveGrowth ? 'fondos disp.' : 'reserva disp.'}
                           </span>
                           <span className="inline-block text-[11px] font-medium text-purple-700 bg-purple-50 border border-purple-200/60 px-2.5 py-0.5 rounded-full font-mono">
                             {summary.usdtDisponibleActual.toFixed(2)} USDT + $
-                            {dataset.fondoReserva.divisasUsd.toFixed(2)} Div.
+                            {summary.divisasEfectivoActualUsd.toFixed(2)} Divisas efec.
                           </span>
                         </div>
                       </div>
@@ -570,7 +579,7 @@ export default function InnovartDashboard({
                         className="fintech-btn-hover w-full h-10 rounded-full bg-[#6838a8] hover:bg-[#582d90] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
                       >
                         <Wallet className="w-3.5 h-3.5" />
-                        <span>Ver detalle de Cambio USDT</span>
+                        <span>Ver detalle de Cambio de Divisas</span>
                       </button>
                     </motion.div>
 
@@ -699,13 +708,15 @@ export default function InnovartDashboard({
               )}
 
               {/* ===============================================================
-              PESTAÑA 4: CONVERSIÓN DE BS. A USDT
+              PESTAÑA 4: CAMBIO DE DIVISAS (USDT Y EFECTIVO)
               =============================================================== */}
               {activeTab === 'usdt' && (
                 <ConversionesUsdtTabView
                   fondoReserva={dataset.fondoReserva}
                   comprasUsdt={dataset.conversiones.comprasUsdt}
                   ventasUsdt={dataset.conversiones.ventasUsdt}
+                  comprasDivisasEfectivo={dataset.conversiones.comprasDivisasEfectivo || []}
+                  pagosEnDivisaUsd={summary.pagosTesoreriaEnDivisaUsd}
                 />
               )}
 
@@ -718,6 +729,7 @@ export default function InnovartDashboard({
                   viewingPeriodId={viewingPeriod.id}
                   onInspectPeriod={handleInspectPeriod}
                   onOpenFinalizeModal={() => setFinalizeModalOpen(true)}
+                  onOpenUploadModal={() => setUploadModalOpen(true)}
                   onWorkspaceUpdated={handleWorkspaceUpdated}
                 />
               )}
