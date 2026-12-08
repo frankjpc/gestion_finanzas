@@ -79,13 +79,13 @@ export default function AdminLoginScreen({ initialError = null }: AdminLoginScre
         {/* =====================================================================
           COMPOSICIÓN CENTRAL DE DOS TARJETAS ENSAMBLADAS
           ===================================================================== */}
-        <div className="relative z-10 w-full max-w-[920px] flex flex-col md:flex-row items-center justify-center">
+        <div className="relative z-10 w-full max-w-[920px] flex flex-col-reverse md:flex-row items-center justify-center">
           {/* -------------------------------------------------------------------
-            TARJETA IZQUIERDA: FORMULARIO BLANCO LIMPIO
+            TARJETA IZQUIERDA (ABAJO EN MÓVIL): FORMULARIO BLANCO LIMPIO
             ------------------------------------------------------------------- */}
           <section
             key={shakeKey}
-            className={`w-full max-w-[440px] md:w-[450px] md:min-h-[415px] rounded-[28px] md:rounded-l-[30px] md:rounded-r-none px-6 sm:px-12 py-8 sm:py-12 md:pr-14 relative z-10 flex flex-col justify-center ${
+            className={`w-[94%] max-w-[416px] md:w-[450px] md:max-w-[450px] md:min-h-[415px] -mt-6 md:mt-0 rounded-b-[28px] rounded-t-[20px] md:rounded-l-[30px] md:rounded-r-none px-6 sm:px-12 pt-12 pb-9 sm:py-12 md:pr-14 relative z-10 flex flex-col justify-center ${
               errorMsg && shakeKey > 0 ? 'animate-shake' : ''
             }`}
             style={{
@@ -205,16 +205,16 @@ export default function AdminLoginScreen({ initialError = null }: AdminLoginScre
           </section>
 
           {/* -------------------------------------------------------------------
-            TARJETA DERECHA: PANEL MORADO OSCURO + LAPTOP FRONTAL INNOVART
+            TARJETA DERECHA (ARRIBA SUPERPUESTA EN MÓVIL): PANEL MORADO + LAPTOP
             ------------------------------------------------------------------- */}
           <aside
             aria-hidden="true"
-            className="w-full max-w-[700px] md:w-[500px] h-[310px] sm:h-[360px] md:h-[485px] mt-4 md:mt-0 md:-ml-4 rounded-[28px] sm:rounded-[32px] relative z-20 overflow-hidden flex items-center justify-center p-6 sm:p-9 border border-purple-400/20"
+            className="w-full max-w-[440px] md:max-w-[700px] md:w-[500px] h-[270px] sm:h-[330px] md:h-[485px] md:-ml-4 rounded-[28px] sm:rounded-[32px] relative z-20 overflow-hidden flex items-center justify-center p-6 sm:p-9 border border-purple-400/20"
             style={{
               background:
                 'radial-gradient(circle at 72% 18%, rgba(124, 58, 237, 0.28) 0%, transparent 52%), linear-gradient(145deg, #1a0938 0%, #281054 48%, #33156b 78%, #1b0a3d 100%)',
               boxShadow:
-                '-16px 0 36px -10px rgba(10, 3, 26, 0.55), 0 32px 70px -16px rgba(0, 0, 0, 0.78), inset 0 1px 1px rgba(255, 255, 255, 0.18)',
+                '0 18px 36px -10px rgba(10, 3, 26, 0.58), -16px 0 36px -10px rgba(10, 3, 26, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.18)',
             }}
           >
             {/* Resplandor suave detrás de la laptop */}
