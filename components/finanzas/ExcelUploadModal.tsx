@@ -90,15 +90,24 @@ export default function ExcelUploadModal({
     formData.append('file', file);
 
     startTransition(async () => {
-      const res = await previewExcelAction(formData);
-      if (res.success && res.preview) {
-        setPreviewData(res.preview);
-        setDestination(res.preview.suggestedDestination);
-        setCiclo(res.preview.detected.ciclo);
-        setAnio(res.preview.detected.anio);
-      } else {
+      try {
+        const res = await previewExcelAction(formData);
+        if (res.success && res.preview) {
+          setPreviewData(res.preview);
+          setDestination(res.preview.suggestedDestination);
+          setCiclo(res.preview.detected.ciclo);
+          setAnio(res.preview.detected.anio);
+        } else {
+          setSelectedFile(null);
+          setErrorMsg(res.error || 'No se pudo analizar el archivo seleccionado.');
+        }
+      } catch (err) {
         setSelectedFile(null);
-        setErrorMsg(res.error || 'No se pudo analizar el archivo seleccionado.');
+        setErrorMsg(
+          err instanceof Error && err.message
+            ? `Error al analizar el archivo: ${err.message}`
+            : 'No se pudo conectar con el servidor para analizar el Excel. Recarga la página e inténtalo de nuevo.'
+        );
       }
     });
   };
@@ -114,24 +123,32 @@ export default function ExcelUploadModal({
     formData.append('anio', String(anio));
 
     startTransition(async () => {
-      const res = await uploadExcelAction(formData);
-      if (res.success && res.workspace) {
-        const savedLabel = res.savedLabel || buildPeriodoLabel(ciclo, anio);
-        if (res.savedDestination === 'historial') {
-          onWorkspaceUpdated(res.workspace, { openHistorial: true });
-          setSuccessMsg(
-            `Guardado en Historial ${anio} (${savedLabel}) sin modificar tu período en curso.`
-          );
+      try {
+        const res = await uploadExcelAction(formData);
+        if (res.success && res.workspace) {
+          const savedLabel = res.savedLabel || buildPeriodoLabel(ciclo, anio);
+          if (res.savedDestination === 'historial') {
+            onWorkspaceUpdated(res.workspace, { openHistorial: true });
+            setSuccessMsg(
+              `Guardado en Historial ${anio} (${savedLabel}) sin modificar tu período en curso.`
+            );
+          } else {
+            onWorkspaceUpdated(res.workspace, {
+              inspectPeriodId: res.savedPeriodId,
+            });
+            setSuccessMsg(`Datos importados correctamente en "${savedLabel}".`);
+          }
+          setSelectedFile(null);
+          setPreviewData(null);
         } else {
-          onWorkspaceUpdated(res.workspace, {
-            inspectPeriodId: res.savedPeriodId,
-          });
-          setSuccessMsg(`Datos importados correctamente en "${savedLabel}".`);
+          setErrorMsg(res.error || 'Error al guardar el archivo Excel.');
         }
-        setSelectedFile(null);
-        setPreviewData(null);
-      } else {
-        setErrorMsg(res.error || 'Error al guardar el archivo Excel.');
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error && err.message
+            ? `Error al guardar el archivo: ${err.message}`
+            : 'Ocurrió un error al importar el archivo. Recarga la página e inténtalo nuevamente.'
+        );
       }
     });
   };
@@ -152,10 +169,14 @@ export default function ExcelUploadModal({
     setErrorMsg(null);
     setSuccessMsg(null);
     startTransition(async () => {
-      const res = await resetFinancialWorkspaceAction();
-      if (res.success) {
-        onWorkspaceUpdated(res.workspace);
-        setSuccessMsg('Se restauró el período base Septiembre – Diciembre 2026.');
+      try {
+        const res = await resetFinancialWorkspaceAction();
+        if (res.success) {
+          onWorkspaceUpdated(res.workspace);
+          setSuccessMsg('Se restauró el período base Septiembre – Diciembre 2026.');
+        }
+      } catch {
+        setErrorMsg('No se pudo restaurar el período base. Recarga la página e inténtalo de nuevo.');
       }
     });
   };

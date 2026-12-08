@@ -50,12 +50,20 @@ export default function FinalizePeriodModal({
     formData.append('nextAnio', String(nextAnio));
 
     startTransition(async () => {
-      const res = await finalizeCurrentPeriodAction(formData);
-      if (res.success && res.workspace) {
-        onFinalized(res.workspace);
-        onClose();
-      } else {
-        setErrorMsg(res.error || 'No se pudo finalizar el período.');
+      try {
+        const res = await finalizeCurrentPeriodAction(formData);
+        if (res.success && res.workspace) {
+          onFinalized(res.workspace);
+          onClose();
+        } else {
+          setErrorMsg(res.error || 'No se pudo finalizar el período.');
+        }
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error && err.message
+            ? `Error al finalizar el período: ${err.message}`
+            : 'No se pudo conectar con el servidor. Recarga la página e inténtalo de nuevo.'
+        );
       }
     });
   };

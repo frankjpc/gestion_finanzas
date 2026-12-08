@@ -1,6 +1,7 @@
 'use server';
 
 import { promises as fs } from 'fs';
+import os from 'os';
 import path from 'path';
 import { revalidatePath } from 'next/cache';
 import {
@@ -23,8 +24,83 @@ import {
 import { requireAuthenticatedAdmin } from '@/app/actions/auth';
 
 const WORKSPACE_DATA_PATH = path.join(process.cwd(), 'data', 'finanzas-workspace.json');
+const TMP_WORKSPACE_DATA_PATH = path.join(os.tmpdir(), 'innovart-finanzas-workspace.json');
 const LEGACY_DATA_PATH = path.join(process.cwd(), 'data', 'finanzas-uploaded.json');
+const REDIS_WORKSPACE_KEY = 'innovart:finanzas:workspace:v1';
 const MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+function getRedisRestConfig(): { url: string; token: string } | null {
+  const url = (
+    process.env.KV_REST_API_URL ||
+    process.env.UPSTASH_REDIS_REST_URL ||
+    ''
+  ).replace(/\/+$/, '');
+  const token =
+    process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
+  if (!url || !token) return null;
+  return { url, token };
+}
+
+function isValidWorkspaceState(val: unknown): val is FinancialWorkspaceState {
+  if (!val || typeof val !== 'object') return false;
+  const parsed = val as FinancialWorkspaceState;
+  return (
+    typeof parsed.activePeriodId === 'string' &&
+    Array.isArray(parsed.periodos) &&
+    parsed.periodos.length > 0
+  );
+}
+
+async function readWorkspaceFromRedis(): Promise<FinancialWorkspaceState | null> {
+  const cfg = getRedisRestConfig();
+  if (!cfg) return null;
+  try {
+    const res = await fetch(`${cfg.url}/get/${encodeURIComponent(REDIS_WORKSPACE_KEY)}`, {
+      headers: { Authorization: `Bearer ${cfg.token}` },
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { result?: string | null };
+    if (!json.result || typeof json.result !== 'string') return null;
+    const parsed = JSON.parse(json.result);
+    return isValidWorkspaceState(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeWorkspaceToRedis(state: FinancialWorkspaceState): Promise<boolean> {
+  const cfg = getRedisRestConfig();
+  if (!cfg) return false;
+  try {
+    const res = await fetch(`${cfg.url}/pipeline`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${cfg.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify([['SET', REDIS_WORKSPACE_KEY, JSON.stringify(state)]]),
+      cache: 'no-store',
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function deleteWorkspaceFromRedis(): Promise<void> {
+  const cfg = getRedisRestConfig();
+  if (!cfg) return;
+  try {
+    await fetch(`${cfg.url}/del/${encodeURIComponent(REDIS_WORKSPACE_KEY)}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${cfg.token}` },
+      cache: 'no-store',
+    });
+  } catch {
+    // Ignorar
+  }
+}
 
 export type ExcelUploadDestination = 'historial' | 'update_current' | 'new_period';
 
@@ -88,38 +164,53 @@ function validateUploadedFile(file: FormDataEntryValue | null): {
 }
 
 async function saveWorkspace(state: FinancialWorkspaceState): Promise<void> {
+  const serialized = JSON.stringify(state, null, 2);
+
+  // 1. Persistencia permanente en nube (Vercel KV / Upstash Redis) si está configurada
+  await writeWorkspaceToRedis(state);
+
+  // 2. Disco local (desarrollo) o /tmp (respaldo serverless)
   try {
     await fs.mkdir(path.dirname(WORKSPACE_DATA_PATH), { recursive: true });
-    await fs.writeFile(WORKSPACE_DATA_PATH, JSON.stringify(state, null, 2), 'utf-8');
+    await fs.writeFile(WORKSPACE_DATA_PATH, serialized, 'utf-8');
   } catch {
-    // Si el sistema de archivos es de solo lectura (ej. serverless), retorna en memoria
+    try {
+      await fs.writeFile(TMP_WORKSPACE_DATA_PATH, serialized, 'utf-8');
+    } catch {
+      // Si el sistema de archivos no permite escritura, continúa con estado en memoria
+    }
   }
 }
 
 export async function getFinancialWorkspace(): Promise<FinancialWorkspaceState> {
-  try {
-    const raw = await fs.readFile(WORKSPACE_DATA_PATH, 'utf-8');
-    const parsed = JSON.parse(raw) as FinancialWorkspaceState;
-    if (
-      parsed &&
-      typeof parsed.activePeriodId === 'string' &&
-      Array.isArray(parsed.periodos) &&
-      parsed.periodos.length > 0
-    ) {
-      return parsed;
-    }
-  } catch {
+  // 1. Intentar leer primero desde almacenamiento persistente en la nube (Vercel KV / Upstash Redis)
+  const fromRedis = await readWorkspaceFromRedis();
+  if (fromRedis) return fromRedis;
+
+  // 2. Leer desde disco local (data/finanzas-workspace.json) o respaldo /tmp en serverless
+  for (const filePath of [WORKSPACE_DATA_PATH, TMP_WORKSPACE_DATA_PATH]) {
     try {
-      const legacyRaw = await fs.readFile(LEGACY_DATA_PATH, 'utf-8');
-      const legacyDataset = JSON.parse(legacyRaw) as FinancialDataset;
-      if (legacyDataset && Array.isArray(legacyDataset.tesoreria)) {
-        const base = createInitialWorkspaceState();
-        base.periodos[0].dataset = legacyDataset;
-        return base;
+      const raw = await fs.readFile(filePath, 'utf-8');
+      const parsed = JSON.parse(raw);
+      if (isValidWorkspaceState(parsed)) {
+        return parsed;
       }
     } catch {
-      // Usar semilla inicial
+      // Probar siguiente fuente
     }
+  }
+
+  // 3. Compatibilidad con archivo legado
+  try {
+    const legacyRaw = await fs.readFile(LEGACY_DATA_PATH, 'utf-8');
+    const legacyDataset = JSON.parse(legacyRaw) as FinancialDataset;
+    if (legacyDataset && Array.isArray(legacyDataset.tesoreria)) {
+      const base = createInitialWorkspaceState();
+      base.periodos[0].dataset = legacyDataset;
+      return base;
+    }
+  } catch {
+    // Usar semilla inicial
   }
 
   return createInitialWorkspaceState();
@@ -560,10 +651,14 @@ export async function resetFinancialWorkspaceAction(): Promise<{
 }> {
   await requireAuthenticatedAdmin();
 
-  try {
-    await fs.unlink(WORKSPACE_DATA_PATH);
-  } catch {
-    // Ignorar
+  await deleteWorkspaceFromRedis();
+
+  for (const filePath of [WORKSPACE_DATA_PATH, TMP_WORKSPACE_DATA_PATH]) {
+    try {
+      await fs.unlink(filePath);
+    } catch {
+      // Ignorar
+    }
   }
 
   const initial = createInitialWorkspaceState();

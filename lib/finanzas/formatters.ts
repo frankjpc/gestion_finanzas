@@ -118,74 +118,91 @@ export function clasificarCategoriaGasto(concepto: string): CategoriaGasto {
 }
 
 export function computeFinancialSummary(data: FinancialDataset) {
-  const totalIngresosBs = data.ingresos.reduce((acc, r) => acc + r.montoBs, 0);
-  const totalIngresosUsd = data.ingresos.reduce((acc, r) => acc + r.montoUsd, 0);
+  const ingresos = Array.isArray(data?.ingresos) ? data.ingresos : [];
+  const gastos = Array.isArray(data?.gastos) ? data.gastos : [];
+  const tesoreria = Array.isArray(data?.tesoreria) ? data.tesoreria : [];
+  const comprasUsdt = Array.isArray(data?.conversiones?.comprasUsdt)
+    ? data.conversiones.comprasUsdt
+    : [];
+  const ventasUsdt = Array.isArray(data?.conversiones?.ventasUsdt)
+    ? data.conversiones.ventasUsdt
+    : [];
+  const comprasDivisas = Array.isArray(data?.conversiones?.comprasDivisasEfectivo)
+    ? data.conversiones.comprasDivisasEfectivo
+    : [];
+  const fondoReserva = data?.fondoReserva || {
+    divisasUsd: 0,
+    usdt: 0,
+    bolivares: 0,
+  };
 
-  const totalGastosBs = data.gastos.reduce((acc, r) => acc + r.montoBs, 0);
-  const totalGastosUsd = data.gastos.reduce((acc, r) => acc + r.montoUsd, 0);
+  const totalIngresosBs = ingresos.reduce((acc, r) => acc + (r.montoBs || 0), 0);
+  const totalIngresosUsd = ingresos.reduce((acc, r) => acc + (r.montoUsd || 0), 0);
+
+  const totalGastosBs = gastos.reduce((acc, r) => acc + (r.montoBs || 0), 0);
+  const totalGastosUsd = gastos.reduce((acc, r) => acc + (r.montoUsd || 0), 0);
 
   const saldoTrimestralUsd = totalIngresosUsd - totalGastosUsd;
   const saldoTrimestralBs = totalIngresosBs - totalGastosBs;
   const porcentajeGastado =
     totalIngresosUsd > 0 ? (totalGastosUsd / totalIngresosUsd) * 100 : 0;
 
-  const totalTesoreriaBs = data.tesoreria.reduce((acc, r) => acc + r.montoBs, 0);
-  const totalTesoreriaUsd = data.tesoreria.reduce((acc, r) => acc + r.montoUsd, 0);
+  const totalTesoreriaBs = tesoreria.reduce((acc, r) => acc + (r.montoBs || 0), 0);
+  const totalTesoreriaUsd = tesoreria.reduce((acc, r) => acc + (r.montoUsd || 0), 0);
 
   // Personas únicas por cédula normalizada (o nombre si falta cédula)
   const uniquePeople = new Set(
-    data.tesoreria.map((t) =>
-      (t.cedula || t.integrante).replace(/\s+/g, '').toUpperCase()
+    tesoreria.map((t) =>
+      (t.cedula || t.integrante || '').replace(/\s+/g, '').toUpperCase()
     )
   );
 
   // Balance USDT
-  const usdtComprados = data.conversiones.comprasUsdt.reduce(
-    (acc, c) => acc + c.montoUsdt,
+  const usdtComprados = comprasUsdt.reduce(
+    (acc, c) => acc + (c.montoUsdt || 0),
     0
   );
-  const bsUsadosEnCompraUsdt = data.conversiones.comprasUsdt.reduce(
-    (acc, c) => acc + c.montoBs,
+  const bsUsadosEnCompraUsdt = comprasUsdt.reduce(
+    (acc, c) => acc + (c.montoBs || 0),
     0
   );
-  const usdtVendidos = data.conversiones.ventasUsdt.reduce(
-    (acc, v) => acc + v.montoUsdt,
+  const usdtVendidos = ventasUsdt.reduce(
+    (acc, v) => acc + (v.montoUsdt || 0),
     0
   );
-  const bsObtenidosDeUsdt = data.conversiones.ventasUsdt.reduce(
-    (acc, v) => acc + v.montoBs,
+  const bsObtenidosDeUsdt = ventasUsdt.reduce(
+    (acc, v) => acc + (v.montoBs || 0),
     0
   );
 
   const usdtDisponibleActual =
-    data.fondoReserva.usdt + usdtComprados - usdtVendidos;
+    (fondoReserva.usdt || 0) + usdtComprados - usdtVendidos;
 
-  const comprasDivisas = data.conversiones.comprasDivisasEfectivo || [];
   const divisasEfectivoCompradasUsd = comprasDivisas.reduce(
-    (acc, d) => acc + d.montoDivisaUsd,
+    (acc, d) => acc + (d.montoDivisaUsd || 0),
     0
   );
   const bsUsadosEnCompraDivisas = comprasDivisas.reduce(
-    (acc, d) => acc + d.montoBs,
+    (acc, d) => acc + (d.montoBs || 0),
     0
   );
   // Pagos de Tesorería entregados directamente en divisa física (ej. "Entrega en divisa")
-  const pagosTesoreriaEnDivisaUsd = data.tesoreria
+  const pagosTesoreriaEnDivisaUsd = tesoreria
     .filter((t) => {
       const ref = (t.referencia || '').toLowerCase();
       return ref.includes('divisa') || ref.includes('efectivo') || ref.includes('cash');
     })
-    .reduce((acc, t) => acc + t.montoUsd, 0);
+    .reduce((acc, t) => acc + (t.montoUsd || 0), 0);
 
   const divisasEfectivoActualUsd =
-    data.fondoReserva.divisasUsd +
+    (fondoReserva.divisasUsd || 0) +
     divisasEfectivoCompradasUsd +
     pagosTesoreriaEnDivisaUsd;
 
   const disponibleTotalConReservaUsd =
     usdtDisponibleActual + divisasEfectivoActualUsd;
   const reservaInicialTotalUsd =
-    data.fondoReserva.divisasUsd + data.fondoReserva.usdt;
+    (fondoReserva.divisasUsd || 0) + (fondoReserva.usdt || 0);
   const totalAcumuladoDivisasUsd =
     reservaInicialTotalUsd +
     usdtComprados +
@@ -207,10 +224,10 @@ export function computeFinancialSummary(data: FinancialDataset) {
 
   // Última tasa BCV registrada
   const allTasas = [
-    ...data.ingresos.map((i) => i.tasaBcv),
-    ...data.gastos.map((g) => g.tasaBcv),
-    ...data.tesoreria.map((t) => t.tasaBcv),
-  ].filter((t) => t > 0);
+    ...ingresos.map((i) => i.tasaBcv),
+    ...gastos.map((g) => g.tasaBcv),
+    ...tesoreria.map((t) => t.tasaBcv),
+  ].filter((t) => Number.isFinite(t) && t > 0);
   const ultimaTasaBcv = allTasas.length > 0 ? allTasas[allTasas.length - 1] : 935.48;
 
   return {
@@ -223,7 +240,7 @@ export function computeFinancialSummary(data: FinancialDataset) {
     porcentajeGastado,
     totalTesoreriaBs,
     totalTesoreriaUsd,
-    pagosTesoreriaCount: data.tesoreria.length,
+    pagosTesoreriaCount: tesoreria.length,
     personasUnicasCount: uniquePeople.size,
     usdtComprados,
     bsUsadosEnCompraUsdt,

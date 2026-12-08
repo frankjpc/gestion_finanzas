@@ -136,18 +136,26 @@ export default function HistorialTabView({
     }
 
     startTransition(async () => {
-      const res = await deleteArchivedPeriodAction(period.id);
-      if (res.success && res.workspace) {
-        onWorkspaceUpdated(res.workspace);
+      try {
+        const res = await deleteArchivedPeriodAction(period.id);
+        if (res.success && res.workspace) {
+          onWorkspaceUpdated(res.workspace);
+        }
+      } catch {
+        // Ignorar error de red transitorio
       }
     });
   };
 
   const handleReactivate = (period: PeriodoFinanciero) => {
     startTransition(async () => {
-      const res = await reactivatePeriodAction(period.id);
-      if (res.success && res.workspace) {
-        onWorkspaceUpdated(res.workspace);
+      try {
+        const res = await reactivatePeriodAction(period.id);
+        if (res.success && res.workspace) {
+          onWorkspaceUpdated(res.workspace);
+        }
+      } catch {
+        // Ignorar error de red transitorio
       }
     });
   };
