@@ -2,8 +2,13 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ArrowDownLeft, ArrowUpRight, Banknote, Coins, Wallet } from 'lucide-react';
-import { FondoReserva, OperacionDivisaEfectivo, OperacionUsdt } from '@/lib/types';
+import { ArrowDownLeft, ArrowUpRight, Banknote, Coins, Info, Wallet } from 'lucide-react';
+import {
+  FondoReserva,
+  OperacionDivisaEfectivo,
+  OperacionUsdt,
+  SaldosRealesCierre,
+} from '@/lib/types';
 import {
   formatBs,
   formatShortDate,
@@ -19,18 +24,26 @@ import {
 
 interface ConversionesUsdtTabViewProps {
   fondoReserva: FondoReserva;
+  saldosReales?: SaldosRealesCierre;
   comprasUsdt: OperacionUsdt[];
   ventasUsdt: OperacionUsdt[];
   comprasDivisasEfectivo?: OperacionDivisaEfectivo[];
-  pagosEnDivisaUsd?: number;
+  diferencialCambiarioUsd?: number | null;
+  saldoTrimestralBs?: number;
+  saldoTrimestralUsd?: number;
+  realObtenidoPeriodoUsd?: number;
 }
 
 export default function ConversionesUsdtTabView({
   fondoReserva,
+  saldosReales,
   comprasUsdt,
   ventasUsdt,
   comprasDivisasEfectivo = [],
-  pagosEnDivisaUsd = 0,
+  diferencialCambiarioUsd = null,
+  saldoTrimestralBs = 0,
+  saldoTrimestralUsd = 0,
+  realObtenidoPeriodoUsd = 0,
 }: ConversionesUsdtTabViewProps) {
   const totalCompradoUsdt = comprasUsdt.reduce((s, c) => s + c.montoUsdt, 0);
   const totalBsInvertidos = comprasUsdt.reduce((s, c) => s + c.montoBs, 0);
@@ -47,14 +60,24 @@ export default function ConversionesUsdtTabView({
     0
   );
 
-  const saldoActualUsdt =
+  const saldoCalculadoUsdt =
     fondoReserva.usdt + totalCompradoUsdt - totalVendidoUsdt;
+  const saldoActualUsdt =
+    typeof saldosReales?.usdtActual === 'number' &&
+    Number.isFinite(saldosReales.usdtActual)
+      ? saldosReales.usdtActual
+      : saldoCalculadoUsdt;
+  const divisasPeriodoReal =
+    typeof saldosReales?.divisasPeriodoUsd === 'number' &&
+    Number.isFinite(saldosReales.divisasPeriodoUsd)
+      ? saldosReales.divisasPeriodoUsd
+      : totalDivisasEfectivoCompradas;
   const saldoActualDivisasEfectivo =
-    fondoReserva.divisasUsd + totalDivisasEfectivoCompradas + pagosEnDivisaUsd;
+    fondoReserva.divisasUsd + divisasPeriodoReal;
   const disponibleConReserva = saldoActualUsdt + saldoActualDivisasEfectivo;
   const reservaBaseTotal = fondoReserva.usdt + fondoReserva.divisasUsd;
   const totalAcumulado =
-    reservaBaseTotal + totalCompradoUsdt + totalDivisasEfectivoCompradas + pagosEnDivisaUsd;
+    reservaBaseTotal + totalCompradoUsdt + totalDivisasEfectivoCompradas;
   const rawPctReserva =
     reservaBaseTotal > 0 ? (disponibleConReserva / reservaBaseTotal) * 100 : 0;
   const pctReservaDisp =
@@ -154,6 +177,24 @@ export default function ConversionesUsdtTabView({
           </p>
         </motion.div>
       </motion.div>
+
+      {/* Nota informativa automática de Diferencial Cambiario cuando aplica */}
+      {diferencialCambiarioUsd !== null && (
+        <div className="flex items-start gap-2.5 rounded-2xl bg-amber-50/75 border border-amber-200/80 px-4 py-3 text-xs text-amber-950">
+          <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+          <div className="leading-relaxed">
+            <strong className="font-mono text-amber-900">
+              Diferencial cambiario: {formatUsd(diferencialCambiarioUsd)}
+            </strong>{' '}
+            · Monto real obtenido en el período (
+            <strong className="font-mono">{formatUsd(realObtenidoPeriodoUsd)}</strong>) tras
+            convertir{' '}
+            <strong className="font-mono">{formatBs(saldoTrimestralBs)}</strong> (
+            <span className="font-mono">{formatUsd(saldoTrimestralUsd)}</span> ref. tasa BCV del
+            día) a tasa de mercado en Binance/Airtm y efectivo.
+          </div>
+        </div>
+      )}
 
       {/* Dos tablas lado a lado con entrada paralela suave */}
       <motion.div

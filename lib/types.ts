@@ -64,6 +64,12 @@ export interface FondoReserva {
   bolivares: number;
 }
 
+export interface SaldosRealesCierre {
+  usdtActual?: number;
+  divisasPeriodoUsd?: number;
+  bolivaresActual?: number;
+}
+
 export interface FinancialDataset {
   metadata: {
     sourceFileName: string;
@@ -71,6 +77,8 @@ export interface FinancialDataset {
     isDefaultSeed: boolean;
     fixesApplied: string[];
   };
+  notas?: string;
+  saldosReales?: SaldosRealesCierre;
   fondoReserva: FondoReserva;
   historicoMensual: ResumenMensual[];
   ingresos: MovimientoPresupuesto[];

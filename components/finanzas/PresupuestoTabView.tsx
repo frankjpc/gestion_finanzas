@@ -6,6 +6,7 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Calendar,
+  Info,
   Layers,
   Search,
 } from 'lucide-react';
@@ -145,8 +146,12 @@ export default function PresupuestoTabView({
           variants={FADE_UP_ITEM}
           className="fintech-card-hover bg-white rounded-2xl p-4 border border-zinc-200/70"
         >
-          <span className="text-[11px] text-zinc-400 uppercase font-medium">
-            Balance Neto ({mesFilter})
+          <span
+            className="text-[11px] text-zinc-400 uppercase font-medium inline-flex items-center gap-1"
+            title="Equivalencia contable calculada a la tasa BCV del día de cada movimiento"
+          >
+            <span>Balance Neto ({mesFilter}) · Ref. tasa del día</span>
+            <Info className="w-3 h-3 text-zinc-400" />
           </span>
           <div
             className={`text-xl font-bold font-mono mt-1 ${

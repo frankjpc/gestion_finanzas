@@ -9,6 +9,7 @@ import {
   Coins,
   Flag,
   History,
+  Info,
   LayoutGrid,
   LogOut,
   PieChart,
@@ -34,6 +35,7 @@ import ConversionesUsdtTabView from './finanzas/ConversionesUsdtTabView';
 import HistorialTabView from './finanzas/HistorialTabView';
 import ExcelUploadModal from './finanzas/ExcelUploadModal';
 import FinalizePeriodModal from './finanzas/FinalizePeriodModal';
+import PeriodNotesCard from './finanzas/PeriodNotesCard';
 import {
   FADE_UP_ITEM,
   PILL_SPRING,
@@ -359,12 +361,20 @@ export default function InnovartDashboard({
               PESTAÑA 1: RESUMEN GENERAL (BENTO GRID)
               =============================================================== */}
               {activeTab === 'resumen' && (
-                <motion.div
-                  variants={STAGGER_50_CONTAINER}
-                  initial="hidden"
-                  animate="visible"
-                  className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
-                >
+                <div className="space-y-4">
+                  <PeriodNotesCard
+                    periodId={viewingPeriod.id}
+                    periodLabel={viewingPeriod.etiqueta}
+                    initialNote={dataset.notas}
+                    onWorkspaceUpdated={handleWorkspaceUpdated}
+                  />
+
+                  <motion.div
+                    variants={STAGGER_50_CONTAINER}
+                    initial="hidden"
+                    animate="visible"
+                    className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
+                  >
                   {/* Columna Izquierda + Centro (8 cols) */}
                   <div className="lg:col-span-8 space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
@@ -404,8 +414,12 @@ export default function InnovartDashboard({
                             </div>
 
                             <div className="mt-3.5">
-                              <span className="text-[11px] text-purple-100/80 block">
-                                Total Equivalente en Dólares
+                              <span
+                                className="text-[11px] text-purple-100/80 inline-flex items-center gap-1"
+                                title="Equivalencia contable calculada a la tasa BCV del día en que ingresó cada monto"
+                              >
+                                <span>Total Equivalente · Ref. tasa del día</span>
+                                <Info className="w-3 h-3 opacity-80" />
                               </span>
                               <div className="text-2xl sm:text-[28px] font-bold font-mono tracking-tight leading-tight mt-0.5">
                                 {formatUsd(summary.totalIngresosUsd)}
@@ -443,15 +457,17 @@ export default function InnovartDashboard({
 
                             <div className="text-right shrink-0">
                               <span
-                                className={`inline-block text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full border ${summary.saldoTrimestralUsd >= 0
+                                title="Saldo contable teórico calculado a la tasa BCV del día de cada movimiento (no representa efectivo/USDT real)"
+                                className={`inline-flex items-center gap-1 text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full border ${summary.saldoTrimestralUsd >= 0
                                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                   : 'bg-amber-50 text-amber-800 border-amber-200'
                                   }`}
                               >
-                                Saldo: {formatUsd(summary.saldoTrimestralUsd)}
+                                <span>Saldo: {formatUsd(summary.saldoTrimestralUsd)}</span>
+                                <Info className="w-3 h-3 opacity-75" />
                               </span>
-                              <span className="block text-[10px] text-zinc-400 font-mono mt-1">
-                                {summary.porcentajeGastado.toFixed(2)}% ejecutado
+                              <span className="block text-[10px] text-zinc-400 mt-1">
+                                Ref. tasa del día • {summary.porcentajeGastado.toFixed(1)}% ejec.
                               </span>
                             </div>
                           </div>
@@ -521,6 +537,17 @@ export default function InnovartDashboard({
                             {summary.divisasEfectivoActualUsd.toFixed(2)} Divisas efec.
                           </span>
                         </div>
+
+                        {summary.diferencialCambiarioUsd !== null && (
+                          <div className="mt-2 rounded-xl bg-amber-50/80 border border-amber-200/80 px-3 py-2 text-left text-[11px] text-amber-950 leading-snug">
+                            <span className="font-semibold font-mono text-amber-900">
+                              Diferencial cambiario: {formatUsd(summary.diferencialCambiarioUsd)}
+                            </span>
+                            <span className="text-amber-800/90">
+                              {' '}· Monto real tras conversión de {formatBs(summary.saldoTrimestralBs)} a tasa de mercado
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       {/* Sparkline de recaudación acumulada */}
@@ -641,6 +668,7 @@ export default function InnovartDashboard({
                     </motion.div>
                   </div>
                 </motion.div>
+                </div>
               )}
 
               {/* ===============================================================
@@ -713,10 +741,14 @@ export default function InnovartDashboard({
               {activeTab === 'usdt' && (
                 <ConversionesUsdtTabView
                   fondoReserva={dataset.fondoReserva}
+                  saldosReales={dataset.saldosReales}
                   comprasUsdt={dataset.conversiones.comprasUsdt}
                   ventasUsdt={dataset.conversiones.ventasUsdt}
                   comprasDivisasEfectivo={dataset.conversiones.comprasDivisasEfectivo || []}
-                  pagosEnDivisaUsd={summary.pagosTesoreriaEnDivisaUsd}
+                  diferencialCambiarioUsd={summary.diferencialCambiarioUsd}
+                  saldoTrimestralBs={summary.saldoTrimestralBs}
+                  saldoTrimestralUsd={summary.saldoTrimestralUsd}
+                  realObtenidoPeriodoUsd={summary.realObtenidoPeriodoUsd}
                 />
               )}
 

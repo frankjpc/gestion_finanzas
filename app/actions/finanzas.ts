@@ -645,6 +645,45 @@ export async function deleteArchivedPeriodAction(periodId: string): Promise<{
   return { success: true, workspace: nextState };
 }
 
+export async function updatePeriodNotesAction(
+  periodId: string,
+  notas: string
+): Promise<{
+  success: boolean;
+  workspace?: FinancialWorkspaceState;
+  error?: string;
+}> {
+  await requireAuthenticatedAdmin();
+  const workspace = await getFinancialWorkspace();
+  const exists = workspace.periodos.some((p) => p.id === periodId);
+
+  if (!exists) {
+    return { success: false, error: 'No se encontró el período seleccionado.' };
+  }
+
+  const cleaned = notas.trim().slice(0, 1200);
+  const nextPeriodos = workspace.periodos.map((p) =>
+    p.id === periodId
+      ? {
+          ...p,
+          dataset: {
+            ...p.dataset,
+            notas: cleaned || undefined,
+          },
+        }
+      : p
+  );
+
+  const nextState: FinancialWorkspaceState = {
+    ...workspace,
+    periodos: nextPeriodos,
+  };
+
+  await saveWorkspace(nextState);
+  revalidatePath('/');
+  return { success: true, workspace: nextState };
+}
+
 export async function resetFinancialWorkspaceAction(): Promise<{
   success: boolean;
   workspace: FinancialWorkspaceState;

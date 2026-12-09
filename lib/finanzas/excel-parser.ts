@@ -6,6 +6,7 @@ import {
   OperacionUsdt,
   PagoTesoreria,
   ResumenMensual,
+  SaldosRealesCierre,
 } from '@/lib/types';
 import { clasificarCategoriaGasto, getMonthNameEs } from './formatters';
 import { INITIAL_FINANCIAL_DATASET } from './initial-data';
@@ -182,6 +183,7 @@ function parsePresupuestoSheet(
   ingresos: MovimientoPresupuesto[];
   gastos: MovimientoPresupuesto[];
   fondoReserva: FondoReserva;
+  saldosReales?: SaldosRealesCierre;
   historicoMensual: ResumenMensual[];
 } {
   const ingresos: MovimientoPresupuesto[] = [];
@@ -192,6 +194,8 @@ function parsePresupuestoSheet(
     bolivares: 0,
   };
   let foundFondoReserva = false;
+  const saldosReales: SaldosRealesCierre = {};
+  let foundSaldosReales = false;
   const historicoMensual: ResumenMensual[] = [];
 
   let ingresosHeaderIdx = -1;
@@ -213,6 +217,24 @@ function parsePresupuestoSheet(
         ingresosHeaderIdx = r;
       } else if (gastosStartSearchIdx !== -1 && gastosHeaderIdx === -1) {
         gastosHeaderIdx = r;
+      }
+    }
+
+    // Saldos reales de cierre declarados en la hoja ("Total de monto en USDT/divisa/bolivares actual")
+    if (firstText.includes('total de monto en') && firstText.includes('actual')) {
+      const valCell = row
+        .slice(firstNonEmptyIdx + 1)
+        .find((c) => normalizeText(c) !== '');
+      const numVal = parseNumber(valCell);
+      if (firstText.includes('usdt') && numVal > 0) {
+        saldosReales.usdtActual = numVal;
+        foundSaldosReales = true;
+      } else if (firstText.includes('divisa') && numVal > 0) {
+        saldosReales.divisasPeriodoUsd = numVal;
+        foundSaldosReales = true;
+      } else if (firstText.includes('bolivar') && numVal > 0) {
+        saldosReales.bolivaresActual = numVal;
+        foundSaldosReales = true;
       }
     }
 
@@ -363,6 +385,7 @@ function parsePresupuestoSheet(
     fondoReserva: foundFondoReserva
       ? fondoReserva
       : { divisasUsd: 0, usdt: 0, bolivares: 0 },
+    saldosReales: foundSaldosReales ? saldosReales : undefined,
     historicoMensual:
       historicoMensual.length > 0
         ? historicoMensual
@@ -525,6 +548,9 @@ function parseConversionSheet(
 
     if (headerRow.length === 0) continue;
 
+    // Saltar filas de totales (ej. "TOTAL =", "Total") para no duplicar operaciones
+    if (normalizedCells.some((c) => /^total\b/.test(c))) continue;
+
     const fechaIdx = headerRow.findIndex((h) => h === 'fecha');
     const tasaIdx = headerRow.findIndex((h) => h.startsWith('tasa'));
     const platIdx = headerRow.findIndex(
@@ -630,10 +656,28 @@ export function parseFinancialWorkbook(
     ventasUsdt: [],
     comprasDivisasEfectivo: [],
   };
+  let extractedNote: string | undefined;
 
   for (const sheet of sheets) {
     const cleanName = stripAccents(sheet.name);
     const matrix = sheet.rows;
+
+    // Extraer nota explicativa desde comentarios del Excel (ej. comentario en SALDO TEÓRICO C11)
+    if (!extractedNote && sheet.comments && sheet.comments.length > 0) {
+      const preferred =
+        sheet.comments.find((c) => {
+          const low = stripAccents(c.text);
+          return (
+            low.includes('saldo teorico') ||
+            low.includes('tasa') ||
+            low.includes('dolares') ||
+            low.includes('bolivares')
+          );
+        }) || sheet.comments.find((c) => c.text.length >= 30);
+      if (preferred) {
+        extractedNote = preferred.text;
+      }
+    }
 
     if (cleanName.includes('presupuesto') || cleanName.includes('ingreso')) {
       presupuestoData = parsePresupuestoSheet(matrix, fixes);
@@ -723,6 +767,8 @@ export function parseFinancialWorkbook(
       isDefaultSeed: false,
       fixesApplied: Array.from(fixes),
     },
+    notas: extractedNote,
+    saldosReales: presupuestoData?.saldosReales,
     fondoReserva: presupuestoData
       ? presupuestoData.fondoReserva
       : INITIAL_FINANCIAL_DATASET.fondoReserva,

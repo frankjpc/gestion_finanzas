@@ -3,9 +3,15 @@ import { unzipSync } from 'fflate';
 const MAX_COMPRESSED_BYTES = 5 * 1024 * 1024; // 5 MB máximo de archivo subido
 const MAX_UNCOMPRESSED_BYTES = 25 * 1024 * 1024; // Límite anti Zip-Bomb (25 MB)
 
+export interface ParsedSheetComment {
+  ref: string;
+  text: string;
+}
+
 export interface ParsedSheet {
   name: string;
   rows: unknown[][];
+  comments?: ParsedSheetComment[];
 }
 
 function decodeXmlEntities(text: string): string {
@@ -48,6 +54,32 @@ function parseSharedStrings(xml: string): string[] {
   }
 
   return strings;
+}
+
+function parseSheetComments(xml: string): ParsedSheetComment[] {
+  const comments: ParsedSheetComment[] = [];
+  const commentRegex = /<comment\b[^>]*\bref="([^"]+)"[^>]*>([\s\S]*?)<\/comment>/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = commentRegex.exec(xml)) !== null) {
+    const ref = match[1];
+    const body = match[2];
+    const tRegex = /<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g;
+    let tMatch: RegExpExecArray | null;
+    let text = '';
+    while ((tMatch = tRegex.exec(body)) !== null) {
+      text += decodeXmlEntities(tMatch[1]);
+    }
+    // Quitar prefijo típico de autor de Excel ("Autor:\n") si existe
+    const cleaned = text
+      .replace(/^[^:\n]{1,30}:\s*\r?\n/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (cleaned) {
+      comments.push({ ref, text: cleaned });
+    }
+  }
+  return comments;
 }
 
 function parseWorkbookRelations(relsXml: string): Map<string, string> {
@@ -264,7 +296,8 @@ export function readSpreadsheetSheets(
         file.name === 'xl/workbook.xml' ||
         file.name === 'xl/_rels/workbook.xml.rels' ||
         file.name === 'xl/sharedStrings.xml' ||
-        /^xl\/worksheets\/[^/]+\.xml$/i.test(file.name)
+        /^xl\/worksheets\/[^/]+\.xml$/i.test(file.name) ||
+        /^xl\/comments\d*\.xml$/i.test(file.name)
       );
     },
   });
@@ -286,11 +319,21 @@ export function readSpreadsheetSheets(
   const sheetMeta = parseWorkbookSheetList(dec.decode(workbookBytes), relsMap);
 
   const sheets: ParsedSheet[] = [];
-  for (const meta of sheetMeta) {
+  for (let i = 0; i < sheetMeta.length; i++) {
+    const meta = sheetMeta[i];
     const xmlBytes = entries[meta.path];
     if (!xmlBytes) continue;
     const rows = parseWorksheetMatrix(dec.decode(xmlBytes), sharedStrings);
-    sheets.push({ name: meta.name, rows });
+    // Extraer comentarios asociados a la hoja (xl/comments1.xml para sheet1, etc.)
+    const sheetNumMatch = meta.path.match(/(\d+)\.xml$/i);
+    const commentPath = sheetNumMatch
+      ? `xl/comments${sheetNumMatch[1]}.xml`
+      : `xl/comments${i + 1}.xml`;
+    const commentBytes = entries[commentPath];
+    const comments = commentBytes
+      ? parseSheetComments(dec.decode(commentBytes))
+      : undefined;
+    sheets.push({ name: meta.name, rows, comments });
   }
 
   return sheets;

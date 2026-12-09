@@ -175,8 +175,13 @@ export function computeFinancialSummary(data: FinancialDataset) {
     0
   );
 
-  const usdtDisponibleActual =
+  const usdtCalculadoActual =
     (fondoReserva.usdt || 0) + usdtComprados - usdtVendidos;
+  const usdtDisponibleActual =
+    typeof data?.saldosReales?.usdtActual === 'number' &&
+    Number.isFinite(data.saldosReales.usdtActual)
+      ? data.saldosReales.usdtActual
+      : usdtCalculadoActual;
 
   const divisasEfectivoCompradasUsd = comprasDivisas.reduce(
     (acc, d) => acc + (d.montoDivisaUsd || 0),
@@ -194,20 +199,36 @@ export function computeFinancialSummary(data: FinancialDataset) {
     })
     .reduce((acc, t) => acc + (t.montoUsd || 0), 0);
 
+  // Priorizar el monto real de divisas del período declarado en el Excel si existe; si no, las compras de efectivo
+  const divisasPeriodoRealUsd =
+    typeof data?.saldosReales?.divisasPeriodoUsd === 'number' &&
+    Number.isFinite(data.saldosReales.divisasPeriodoUsd)
+      ? data.saldosReales.divisasPeriodoUsd
+      : divisasEfectivoCompradasUsd;
+
   const divisasEfectivoActualUsd =
-    (fondoReserva.divisasUsd || 0) +
-    divisasEfectivoCompradasUsd +
-    pagosTesoreriaEnDivisaUsd;
+    (fondoReserva.divisasUsd || 0) + divisasPeriodoRealUsd;
 
   const disponibleTotalConReservaUsd =
     usdtDisponibleActual + divisasEfectivoActualUsd;
   const reservaInicialTotalUsd =
     (fondoReserva.divisasUsd || 0) + (fondoReserva.usdt || 0);
   const totalAcumuladoDivisasUsd =
-    reservaInicialTotalUsd +
-    usdtComprados +
-    divisasEfectivoCompradasUsd +
-    pagosTesoreriaEnDivisaUsd;
+    reservaInicialTotalUsd + usdtComprados + divisasEfectivoCompradasUsd;
+
+  // Diferencial cambiario real vs. saldo teórico a tasa BCV del día (solo cuando hay saldo positivo y conversiones reales)
+  const realObtenidoPeriodoUsd =
+    (usdtDisponibleActual - (fondoReserva.usdt || 0)) +
+    (divisasEfectivoActualUsd - (fondoReserva.divisasUsd || 0));
+  const huboConversionesABsDivisa =
+    usdtComprados > 0 || divisasEfectivoCompradasUsd > 0;
+  const rawDiferencialCambiario = realObtenidoPeriodoUsd - saldoTrimestralUsd;
+  const diferencialCambiarioUsd: number | null =
+    saldoTrimestralUsd > 0 &&
+    huboConversionesABsDivisa &&
+    Math.abs(rawDiferencialCambiario) >= 1
+      ? rawDiferencialCambiario
+      : null;
 
   // Si la liquidez actual está por debajo del fondo inicial (consumo de reserva), mostrar % respecto al fondo anterior.
   // Si supera el 100% (trimestre de crecimiento de reserva), mostrar % retenido respecto al total acumulado del período.
@@ -255,6 +276,8 @@ export function computeFinancialSummary(data: FinancialDataset) {
     reservaInicialTotalUsd,
     porcentajeReservaDisponible,
     isReserveGrowth,
+    realObtenidoPeriodoUsd,
+    diferencialCambiarioUsd,
     ultimaTasaBcv,
   };
 }
