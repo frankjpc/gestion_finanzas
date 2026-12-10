@@ -182,6 +182,12 @@ export function computeFinancialSummary(data: FinancialDataset) {
     Number.isFinite(data.saldosReales.usdtActual)
       ? data.saldosReales.usdtActual
       : usdtCalculadoActual;
+  const comisionRedUsdt =
+    typeof data?.saldosReales?.usdtActual === 'number' &&
+    Number.isFinite(data.saldosReales.usdtActual) &&
+    usdtCalculadoActual - data.saldosReales.usdtActual > 0.005
+      ? Number((usdtCalculadoActual - data.saldosReales.usdtActual).toFixed(2))
+      : 0;
 
   const divisasEfectivoCompradasUsd = comprasDivisas.reduce(
     (acc, d) => acc + (d.montoDivisaUsd || 0),
@@ -268,6 +274,7 @@ export function computeFinancialSummary(data: FinancialDataset) {
     usdtVendidos,
     bsObtenidosDeUsdt,
     usdtDisponibleActual,
+    comisionRedUsdt,
     divisasEfectivoCompradasUsd,
     bsUsadosEnCompraDivisas,
     pagosTesoreriaEnDivisaUsd,

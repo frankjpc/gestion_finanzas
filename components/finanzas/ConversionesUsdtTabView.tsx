@@ -67,6 +67,12 @@ export default function ConversionesUsdtTabView({
     Number.isFinite(saldosReales.usdtActual)
       ? saldosReales.usdtActual
       : saldoCalculadoUsdt;
+  const comisionRedUsdt =
+    typeof saldosReales?.usdtActual === 'number' &&
+    Number.isFinite(saldosReales.usdtActual) &&
+    saldoCalculadoUsdt - saldosReales.usdtActual > 0.005
+      ? Number((saldoCalculadoUsdt - saldosReales.usdtActual).toFixed(2))
+      : 0;
   const divisasPeriodoReal =
     typeof saldosReales?.divisasPeriodoUsd === 'number' &&
     Number.isFinite(saldosReales.divisasPeriodoUsd)
@@ -178,20 +184,34 @@ export default function ConversionesUsdtTabView({
         </motion.div>
       </motion.div>
 
-      {/* Nota informativa automática de Diferencial Cambiario cuando aplica */}
-      {diferencialCambiarioUsd !== null && (
+      {/* Nota informativa automática de Diferencial Cambiario / Comisiones de red */}
+      {(diferencialCambiarioUsd !== null || comisionRedUsdt > 0) && (
         <div className="flex items-start gap-2.5 rounded-2xl bg-amber-50/75 border border-amber-200/80 px-4 py-3 text-xs text-amber-950">
           <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-          <div className="leading-relaxed">
-            <strong className="font-mono text-amber-900">
-              Diferencial cambiario: {formatUsd(diferencialCambiarioUsd)}
-            </strong>{' '}
-            · Monto real obtenido en el período (
-            <strong className="font-mono">{formatUsd(realObtenidoPeriodoUsd)}</strong>) tras
-            convertir{' '}
-            <strong className="font-mono">{formatBs(saldoTrimestralBs)}</strong> (
-            <span className="font-mono">{formatUsd(saldoTrimestralUsd)}</span> ref. tasa BCV del
-            día) a tasa de mercado en Binance/Airtm y efectivo.
+          <div className="leading-relaxed space-y-1">
+            {diferencialCambiarioUsd !== null && (
+              <p>
+                <strong className="font-mono text-amber-900">
+                  Diferencial cambiario: {formatUsd(diferencialCambiarioUsd)}
+                </strong>{' '}
+                · Monto real obtenido en el período (
+                <strong className="font-mono">{formatUsd(realObtenidoPeriodoUsd)}</strong>) tras
+                convertir{' '}
+                <strong className="font-mono">{formatBs(saldoTrimestralBs)}</strong> (
+                <span className="font-mono">{formatUsd(saldoTrimestralUsd)}</span> ref. tasa BCV del
+                día) a tasa de mercado en Binance/Airtm y efectivo.
+              </p>
+            )}
+            {comisionRedUsdt > 0 && (
+              <p className="text-[11px] text-amber-900/90">
+                <strong className="font-mono">
+                  Comisiones de red / transferencia: -{formatUsdt(comisionRedUsdt)}
+                </strong>{' '}
+                (diferencia entre el neto de conversiones{' '}
+                <span className="font-mono">{formatUsdt(saldoCalculadoUsdt)}</span> y el saldo real
+                en billetera <span className="font-mono">{formatUsdt(saldoActualUsdt)}</span>).
+              </p>
+            )}
           </div>
         </div>
       )}

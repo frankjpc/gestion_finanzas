@@ -150,8 +150,11 @@ export default function PresupuestoTabView({
             className="text-[11px] text-zinc-400 uppercase font-medium inline-flex items-center gap-1"
             title="Equivalencia contable calculada a la tasa BCV del día de cada movimiento"
           >
-            <span>Balance Neto ({mesFilter}) · Ref. tasa del día</span>
-            <Info className="w-3 h-3 text-zinc-400" />
+            <span>
+              Balance neto · Equivalencia total ($ BCV)
+              {mesFilter !== 'Todos' ? ` (${mesFilter})` : ''}
+            </span>
+            <Info className="w-3 h-3 text-zinc-400 shrink-0" />
           </span>
           <div
             className={`text-xl font-bold font-mono mt-1 ${

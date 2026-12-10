@@ -479,6 +479,17 @@ function parseTesoreriaSheet(
   return result;
 }
 
+function normalizePlatformName(raw: string, fallback = 'Binance'): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+  const low = stripAccents(trimmed);
+  if (low === 'aitm' || low === 'airtm' || low.includes('airtm')) return 'Airtm';
+  if (low.includes('binance')) return 'Binance';
+  if (low.includes('divisa')) return 'Divisas';
+  if (low.includes('efectivo') || low.includes('cash')) return 'Divisas';
+  return trimmed;
+}
+
 function isCashCurrencyRow(plataforma: string, comentario: string): boolean {
   const text = stripAccents(`${plataforma} ${comentario}`);
   if (text.includes('binance') || text.includes('airtm')) {
@@ -592,7 +603,8 @@ function parseConversionSheet(
       const montoUsdt = usdtIdx !== -1 ? parseNumber(row[usdtIdx]) : 0;
       if (montoBs <= 0 && montoUsdt <= 0) continue;
 
-      const plataforma = (platIdx !== -1 ? normalizeText(row[platIdx]) : '') || 'Binance';
+      const rawPlat = platIdx !== -1 ? normalizeText(row[platIdx]) : '';
+      const plataforma = normalizePlatformName(rawPlat, 'Binance');
       const comentario = comIdx !== -1 ? normalizeText(row[comIdx]) : '';
       const fecha = fechaIdx !== -1 ? parseExcelDate(row[fechaIdx], fixes) : '';
       const tasa = tasaIdx !== -1 ? parseNumber(row[tasaIdx]) : 0;
@@ -633,7 +645,10 @@ function parseConversionSheet(
         montoUsdt,
         tasa: tasaIdx !== -1 ? parseNumber(row[tasaIdx]) : 0,
         montoBs,
-        plataforma: (platIdx !== -1 ? normalizeText(row[platIdx]) : '') || 'Binance',
+        plataforma: normalizePlatformName(
+          platIdx !== -1 ? normalizeText(row[platIdx]) : '',
+          'Binance'
+        ),
         comentario: comIdx !== -1 ? normalizeText(row[comIdx]) : '',
       });
     }
@@ -662,20 +677,22 @@ export function parseFinancialWorkbook(
     const cleanName = stripAccents(sheet.name);
     const matrix = sheet.rows;
 
-    // Extraer nota explicativa desde comentarios del Excel (ej. comentario en SALDO TEÓRICO C11)
+    // Extraer comentarios incrustados en Presupuesto por mes (ej. C11, G70, C71) para Notas del período
     if (!extractedNote && sheet.comments && sheet.comments.length > 0) {
-      const preferred =
-        sheet.comments.find((c) => {
-          const low = stripAccents(c.text);
-          return (
-            low.includes('saldo teorico') ||
-            low.includes('tasa') ||
-            low.includes('dolares') ||
-            low.includes('bolivares')
-          );
-        }) || sheet.comments.find((c) => c.text.length >= 30);
-      if (preferred) {
-        extractedNote = preferred.text;
+      const priorityRefs = ['C11', 'G70', 'C71'];
+      const ordered = [
+        ...priorityRefs
+          .map((ref) => sheet.comments!.find((c) => c.ref.toUpperCase() === ref))
+          .filter((c): c is NonNullable<typeof c> => Boolean(c)),
+        ...sheet.comments.filter(
+          (c) => !priorityRefs.includes(c.ref.toUpperCase()) && c.text.length >= 20
+        ),
+      ];
+      const uniqueTexts = Array.from(new Set(ordered.map((c) => c.text.trim()).filter(Boolean)));
+      if (uniqueTexts.length === 1) {
+        extractedNote = uniqueTexts[0];
+      } else if (uniqueTexts.length > 1) {
+        extractedNote = uniqueTexts.map((t) => `• ${t}`).join('\n');
       }
     }
 
